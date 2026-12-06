@@ -1,0 +1,26 @@
+/* Written to break an embedded viewer the way careless theme styles do: a small root font size
+   (for anything measured in rem), inherited text settings, the viewer's own custom property
+   names given other values, element rules for everything a toolbar is made of, and rules for
+   any element whose class looks like a viewer's. */
+html { font-size: 6px !important; }
+:root, body, div {
+	--cv-primary: #ff00ff; --cv-border: #ff00ff; --cv-text: #00ff00; --cv-text-muted: #00ff00;
+	--cv-font-mono: "Comic Sans MS"; --cv-font-sans: "Comic Sans MS"; --cv-surface: #ffff00;
+	--cv-surface-low: #ffff00; --cv-surface-high: #ffff00; --cv-surface-card: #ffff00; --cv-bg: #ffff00;
+	--cv-primary-glow: #ff00ff; --lv-strip-height: 300px;
+}
+body, div, span {
+	font-family: "Comic Sans MS", cursive !important;
+	line-height: 4 !important;
+	letter-spacing: 3px !important;
+	color: #00ff00 !important;
+	text-transform: uppercase !important;
+	cursor: wait !important;
+	visibility: visible;
+}
+* { box-sizing: content-box !important; transition: all 2s !important; }
+button { width: 200px !important; height: 90px !important; padding: 20px !important; font-size: 30px !important; background: #ff00ff !important; border: 6px dashed red !important; }
+svg { width: 100% !important; height: auto !important; fill: red !important; }
+canvas { max-width: 40% !important; border: 12px solid yellow !important; }
+input, select, textarea { all: unset; display: block !important; width: 100% !important; }
+[class*="toolbar"], [class*="strip"], [class*="lv-"], [class*="viewer"] { display: none !important; }

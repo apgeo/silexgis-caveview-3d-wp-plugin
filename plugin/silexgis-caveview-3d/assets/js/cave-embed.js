@@ -868,10 +868,18 @@
 			}
 		}
 
-		/** Turns the model to a view, by CaveView's name for it (`VIEW_PLAN`) or its number. */
+		/**
+		 * Turns the model to a view, by CaveView's name for it (`VIEW_PLAN`) or its number. Asked
+		 * before a survey is in, CaveView throws (it frames a model it does not have yet); that is
+		 * said in the console and is all, as a view asked for too early always was.
+		 */
 		function setView(value) {
 			withSeam(function (s) {
-				if (!s.setView(value)) console.warn('SilexCaveEmbed: view not set:', value);
+				try {
+					if (!s.setView(value)) console.warn('SilexCaveEmbed: view not set:', value);
+				} catch (e) {
+					console.warn('SilexCaveEmbed: view not set:', e);
+				}
 			});
 		}
 
@@ -2677,7 +2685,10 @@
 			var lv = cfg.lochviewer && typeof cfg.lochviewer === 'object' ? cfg.lochviewer : {};
 			var shading = LOCH_SHADINGS[caveViewName(cfg.shadingMode, CAVEVIEW_SHADING_NUMBERS)] || 'depth';
 			// The layers and colouring the page opens with; a page's `lochviewer.view` speaks last.
-			var startView = { shading: shading, scraps: cfg.scraps !== false };
+			// The stations' squares are off, as CaveView leaves its stations: drawn over a whole
+			// cave they cover the legs and the colours that say how deep each passage is. The
+			// reader has the switch for them on the strip.
+			var startView = { shading: shading, scraps: cfg.scraps !== false, stations: false };
 			var scale = Number(cfg.labelScale);
 			if (scale > 0 && scale !== 1) startView.stationLabelScale = scale;
 			if (lv.view && typeof lv.view === 'object') {
@@ -2899,7 +2910,7 @@
 			if (!site.canEdit) return;
 			var texts = cfg.labels.lochLacks || {};
 			var why = lacks.map(function (k) { return texts[k] || k; }).join('; ');
-			viewerNote = el('div', 'cave_embed_viewer_note', null, String(cfg.labels.lochFallback || '{why}').replace('{why}', why));
+			viewerNote = el('div', 'cave_embed_editor_note', null, String(cfg.labels.lochFallback || '{why}').replace('{why}', why));
 			viewerNote.setAttribute('role', 'note');
 			if (block && host.parentNode === block) block.insertBefore(viewerNote, creditEl && creditEl.parentNode === block ? creditEl : null);
 			else if (host.parentNode) host.parentNode.insertBefore(viewerNote, host.nextSibling);
