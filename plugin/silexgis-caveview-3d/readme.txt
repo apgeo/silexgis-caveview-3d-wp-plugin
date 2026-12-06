@@ -4,7 +4,7 @@ Tags: cave, 3d, survey, caveview, speleology
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,19 @@ Nothing. The share links, the alias table, the settings and each page's configur
 site's own; a reinstall finds them where they were.
 
 == Changelog ==
+
+= 0.2.0 =
+* A second viewer: LochViewer (the SilexGIS fork of dankez's CaveView.js, release 2.5.15-slx.4),
+  shipped with the plugin and loaded only by a page drawn with it. Chosen by the shortcode
+  (`viewer="lochviewer"`), by the page's configuration (`"viewer"`) or for the site on
+  *Settings → 3D models*; CaveView stays the default. It draws in a shadow root of its own, so a
+  theme's stylesheet does not reach its controls.
+* A page asking for LochViewer with something it does not draw yet — published trips,
+  photographs at stations, the surveyors' comments written on the model, a terrain — is drawn
+  with CaveView, and its editors are told why under the model.
+* The block's own fullscreen, where the browser refuses it, now covers the window from inside a
+  theme wrapper that would have trapped it.
+* A place asked for while the survey is still coming is flown to from the view the page opens in.
 
 = 0.1.0 =
 * First release as a generic plugin: the component and a build of the CaveView.js fork
