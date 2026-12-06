@@ -5,3 +5,6 @@
 *.zip binary
 *.png binary
 *.jpg binary
+*.woff2 binary
+# The LochViewer library is vendored byte for byte, as its checksums list it.
+plugin/silexgis-caveview-3d/vendor/dankez-caveview/** -text
