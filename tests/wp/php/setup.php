@@ -84,7 +84,11 @@ $plain = array(
 );
 $link = "\n\n" . '<p>A link to <a class="cv_goto" href="#cave_model" data-selection="p8.christmas_aven.2">the foot of the aven</a>.</p>';
 // Asked for by the shortcode.
-$out['loch']       = silex_test_page( 'loch-model', '[silexgis_cave id="cave_model" places_id="cave_places" viewer="lochviewer"]' . $link, wp_json_encode( $plain ) );
+$tour = array( 'steps' => array(
+	array( 'caption' => 'From above', 'delay' => 1, 'view' => array( 'view' => 'VIEW_PLAN', 'stations' => true ) ),
+	array( 'caption' => 'From the south', 'delay' => 1, 'view' => array( 'view' => 'VIEW_ELEVATION_N', 'shadingMode' => 'SHADING_HEIGHT', 'splays' => false ) ),
+) );
+$out['loch']       = silex_test_page( 'loch-model', '[silexgis_cave id="cave_model" places_id="cave_places" viewer="lochviewer"]' . $link, wp_json_encode( array_merge( $plain, array( 'tour' => $tour ) ) ) );
 // Asked for by the shortcode, with published trips: drawn with CaveView, and the editors told why.
 $out['lochTrips']  = silex_test_page( 'loch-trips', '[silexgis_cave id="cave_model" places_id="cave_places" viewer="lochviewer"]', file_get_contents( '/silex-examples/page-config.json' ) );
 // Asked for by the configuration, and the shortcode says otherwise: the shortcode wins.

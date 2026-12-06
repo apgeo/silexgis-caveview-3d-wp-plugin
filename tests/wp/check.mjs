@@ -307,6 +307,16 @@ try {
 	const swept = await page.evaluate((base) => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /^https?:/.test(n) && !n.startsWith(base)), BASE);
 	check('LochViewer page: nothing was asked of another origin, with the model open, a place flown to and a station pressed',
 		offOrigin.length === 0 && swept.length === 0, `${offOrigin.length} stopped, ${swept.length} in the browser's record`);
+	// The tour: two steps of views, a colouring and layers, then what the reader had given back.
+	const toured = await page.evaluate(async () => {
+		const api = window.SilexCaveEmbed.get('cave_model');
+		const started = api.tour.start();
+		await new Promise((r) => setTimeout(r, 400));
+		const caption = (document.querySelector('#cave_model .cave_embed_caption_overlay.is_shown') || {}).textContent || '';
+		await new Promise((r) => setTimeout(r, 2600));
+		return { started, caption, over: !api.tour.running };
+	});
+	check('LochViewer page: the tour runs its steps and ends', toured.started && toured.caption === 'From above' && toured.over, JSON.stringify(toured));
 	check('LochViewer page: no uncaught error', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
 
 	// ---- the same page under a theme stylesheet written to break it -------------------------

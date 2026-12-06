@@ -441,6 +441,8 @@
 		SHADING_SINGLE: 'single', SHADING_SURVEY: 'survey', SHADING_DEPTH: 'depth'
 	};
 	var CAVEVIEW_SHADING_NUMBERS = { 1: 'SHADING_HEIGHT', 2: 'SHADING_LENGTH', 3: 'SHADING_INCLINATION', 5: 'SHADING_SINGLE', 6: 'SHADING_SURVEY', 9: 'SHADING_DEPTH' };
+	// LochViewer's slow-turn speed for one of CaveView's: 20.4 s against 5.5 s a turn at 1.
+	var LOCH_TURN_PER_CAVEVIEW_TURN = 20.4 / 5.5;
 	// What a tour step may set on LochViewer: the layers it has a switch for, the view, the
 	// colouring and the slow turn. `stationComments: false` asks for what LochViewer already does.
 	var LOCH_LAYERS = ['stations', 'stationLabels', 'splays', 'walls', 'scraps', 'entrances', 'box'];
@@ -716,6 +718,24 @@
 		var readyResolve = null;
 		var ready = new Promise(function (resolve) { readyResolve = resolve; });
 
+		/**
+		 * The view a reader should arrive at.
+		 *
+		 * Applied after a survey loads rather than in the construction config, because
+		 * the viewer builds its settings as its own defaults, then the config, then
+		 * whatever was last stored by its "save as default" button — so the stored value
+		 * wins over the config, and one press of that button by anybody would otherwise
+		 * decide what every later visitor sees.
+		 *
+		 * First of what follows a model's landing: a place asked for while the survey was
+		 * still coming is flown to after it, from the view the page opens in, instead of the
+		 * opening view being laid over the flight.
+		 */
+		onModel(function () {
+			seam.opening();
+			startRotating();
+		});
+
 		onModel(function () {
 			loaded = true;
 			say(null);
@@ -756,20 +776,6 @@
 			// While the model is still coming, the message stays until it arrives.
 			if (loaded) sayTimer = window.setTimeout(function () { note.classList.remove('is_shown'); }, 3200);
 		}
-
-		/**
-		 * The view a reader should arrive at.
-		 *
-		 * Applied after a survey loads rather than in the construction config, because
-		 * the viewer builds its settings as its own defaults, then the config, then
-		 * whatever was last stored by its "save as default" button — so the stored value
-		 * wins over the config, and one press of that button by anybody would otherwise
-		 * decide what every later visitor sees.
-		 */
-		onModel(function () {
-			seam.opening();
-			startRotating();
-		});
 
 		// ---- the viewer's own controls, over the model --------------------------
 		//
@@ -2814,12 +2820,15 @@
 						setOptions(o);
 					}
 				},
+				// A page's rate is CaveView's (1 is a whole turn in about five and a half seconds,
+				// its default 0.18 one in thirty), and LochViewer turns more slowly for the same
+				// number: measured, 1 is a turn in about twenty seconds and it is proportional. So
+				// the rate is scaled to give the same turn, as far as LochViewer's 1 goes.
 				turn: function (rate) {
 					// Nothing to ask of a build without options: it is not going to start.
 					if (!can('options')) return true;
-					var o = { autoRotate: true };
-					if (rate !== null) o.autoRotateSpeed = Math.max(-1, Math.min(1, rate));
-					c.setOptions(o);
+					var speed = (rate === null ? 0.18 : rate) * LOCH_TURN_PER_CAVEVIEW_TURN;
+					c.setOptions({ autoRotate: true, autoRotateSpeed: Math.max(-1, Math.min(1, speed)) });
 					return c.getOptions().autoRotate === true;
 				},
 				stopTurning: function () {
