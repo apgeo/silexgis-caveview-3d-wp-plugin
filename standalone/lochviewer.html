@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cave model drawn with LochViewer — embedding example</title>
+<link rel="stylesheet" href="css/cave-embed.css">
+<style>body { max-width: 1100px; margin: 0 auto; padding: 0 16px; font: 16px/1.5 sans-serif; color: #222; background: #fff; }</style>
+</head>
+<body>
+<article class="entry-content">
+  <h1>The same cave, drawn with LochViewer</h1>
+  <!-- The block, as for CaveView, without the `cv-container` class: LochViewer draws into an
+       element of its own that the component puts inside the model's box. -->
+  <div class="cave_embed">
+    <div class="cave_embed_places" id="example_places"></div>
+    <div class="cave_embed_model" id="example_model"></div>
+  </div>
+  <p>A link written by hand flies the model to a place:
+    <a class="cv_goto" href="#example_model" data-selection="p8.christmas_aven.2">the foot of the aven</a>.</p>
+  <p>Names of places marked as landmarks, such as Upper aven (example), become links by themselves.</p>
+</article>
+
+<!-- Where the LochViewer library is: what the WordPress plugin tells its pages by itself. -->
+<script>window.SilexCaveEmbedSite = { lochviewer: 'lochviewer/lochviewer.js' };</script>
+<!-- CaveView as well, for a page that asks for something LochViewer does not draw yet: the
+     component draws that page with CaveView. LochViewer is imported only when it is used. -->
+<script src="caveview/js/CaveView2.min.js"></script>
+<script src="js/cave-embed.js"></script>
+<script src="js/text-autolink.js"></script>
+<script>
+  // The survey and its places, named here: the example data set also holds a photograph at a
+  // station, which LochViewer does not show yet, and a page drawing from that set is given
+  // CaveView. No WordPress and no SilexGIS installation is involved.
+  window.exampleCave = SilexCaveEmbed.create({
+    container: 'example_model',
+    placeList: 'example_places',
+    placeListTitle: { en: 'Places in the cave', ro: 'Locuri din peșteră' },
+    language: 'en',
+    home: 'caveview/',
+    viewer: 'lochviewer',
+    surveyDirectory: 'set-example/',
+    survey: 'media/P8_Master.3d',
+    places: [
+      { station: 'p8.bens_dig.217', label: 'Top of the dig (example)', depth: 0, landmark: true },
+      { station: 'p8.christmas_aven.25c', label: 'Upper aven (example)', depth: 19, landmark: true },
+      { station: 'p8.christmas_aven.5d', label: 'Aven ledge (example)', note: 'about 30 m' },
+      { station: 'p8.christmas_aven.2', label: 'Aven foot (example)', depth: 52, landmark: true },
+      { station: 'p8.p8_sump_4-10_test.0', label: 'Sump (example)', note: '65 – 70' }
+    ],
+    view: 'VIEW_PLAN',
+    toolbar: { placement: 'top' }
+  });
+</script>
+</body>
+</html>

@@ -6,7 +6,8 @@ SilexGIS installation: the WordPress plugin only adds a settings screen, a proxy
 trips and a copy of what an installation publishes. This directory is a working example of a
 page with none of that.
 
-`index.html` here is a complete page. `set-example/` is an invented data set (the survey is
+`index.html` here is a complete page; `lochviewer.html` is the same survey drawn with the second
+viewer, LochViewer (see "Two viewers" in `docs/component.md`). `set-example/` is an invented data set (the survey is
 the demo survey that ships with CaveView, `P8_Master.3d`; the places, the photograph and the
 trip are invented).
 
@@ -19,6 +20,7 @@ page of your own, copy these next to it (the paths are the ones `index.html` use
 | Path | From | What it is |
 |---|---|---|
 | `caveview/` | `plugin/silexgis-caveview-3d/vendor/caveview/<version>/` (a build of the SilexGIS fork of CaveView.js, 2.9.0-slx.18 or later) | the 3D viewer: `js/CaveView2.min.js`, `css/`, `images/`, `lib/`, `js/workers/` |
+| `lochviewer/` | `plugin/silexgis-caveview-3d/vendor/dankez-caveview/<release>/`, whole | the second viewer, for a page that chooses it: the page says where it is with `window.SilexCaveEmbedSite = { lochviewer: 'lochviewer/lochviewer.js' }` before the component, as `lochviewer.html` does. Served with `.js` as JavaScript, `.woff2` as `font/woff2` and `.png` as `image/png` |
 | `js/cave-embed.js` | `plugin/silexgis-caveview-3d/assets/js/` | the component |
 | `js/text-autolink.js` | same | optional: turns place names written in the text into links |
 | `js/lightbox.js` | same | optional: opens photographs over the page |
