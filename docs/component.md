@@ -23,7 +23,69 @@ below. Without WordPress, a page loads the same files itself (see `standalone/`)
 It needs the SilexGIS fork of CaveView.js loaded first (`js/CaveView2.min.js` of a build of
 the fork's `silexgis` branch; the plugin ships one under `vendor/caveview/<version>/` and tells
 every page its address as `home`). It does not need jQuery, WordPress, or anything about a
-particular cave.
+particular cave. A page may be drawn with LochViewer instead (below); CaveView is loaded all the
+same, for a page that asks for something LochViewer does not draw.
+
+## Two viewers
+
+A model is drawn with **CaveView** (the default) or with **LochViewer**, the SilexGIS fork of
+dankez's CaveView.js, as a library the component mounts in an element of its own inside the
+model's box. LochViewer draws into a shadow root there, so a theme's stylesheet does not reach
+its controls; it has its own strip of controls (the `compact` level) over the model, top right.
+
+Which one a model is drawn with, first that speaks:
+
+1. the model element's `data-viewer` attribute — the plugin writes it from the shortcode's
+   `viewer="lochviewer"` (or `"caveview"`);
+2. the configuration's `viewer`: `"lochviewer"` or `"caveview"`;
+3. the site's `SilexCaveEmbedSite.viewer` (the plugin's *Viewer* setting);
+4. CaveView.
+
+The library's address is the site's to say, `SilexCaveEmbedSite.lochviewer` (the plugin prints
+the copy it ships), never a page's: it is a script the page runs. The component imports it, as
+the native module it is, only for a model drawn with LochViewer, so a page drawn with CaveView
+never loads a byte of it.
+
+**What LochViewer does not draw yet**, and a page asking for it with any of these is drawn with
+CaveView instead: published trips (`trips`), photographs at stations (`pictures`, or a data set
+that brings them), the surveyors' comments written on the model (`stationComments: true`), a
+terrain (`terrainDirectory`), several survey files as one model (`survey` as a list), a colouring
+or a view CaveView has and LochViewer does not (`shadingMode`, `view`), and a tour step that sets
+anything else than a view, a colouring, a layer (`stations`, `stationLabels`, `splays`, `walls`,
+`scraps`, `entrances`, `box`) or the slow turn. The same happens where the library cannot be
+loaded or refuses the page's `lochviewer` settings. The console says why
+(`… is drawn with CaveView, not LochViewer: trips`), and so does a small note under the model —
+to the people who may edit the page only (`SilexCaveEmbedSite.canEdit`, which the plugin prints),
+naming the setting. `SilexCaveEmbed.lochViewerLacks(config)` is the rule itself.
+
+A configuration is written once for both. Views and colourings keep CaveView's names
+(`VIEW_PLAN`, `SHADING_DEPTH`, or their numbers); LochViewer has the plan, the four elevations
+(named by the way the camera faces, as CaveView names them) and `VIEW_NONE` for the view a model
+opens in, and the colourings `SHADING_HEIGHT`, `SHADING_DEPTH`, `SHADING_SINGLE`,
+`SHADING_SURVEY`, `SHADING_LENGTH` and `SHADING_INCLINATION`. `toolbar` turns LochViewer's strip
+on, `toolbar.placement: 'bottom'` puts it bottom right, and `toolbar.buttons` names its controls
+by CaveView's names (the two projections are one control there, `shadingMode` is its colouring
+menu). `labelScale` is LochViewer's `stationLabelScale`. `autoRotate.rate` is CaveView's, and is
+scaled to give LochViewer the same turn (LochViewer turns once in about twenty seconds at its
+fastest, CaveView in five and a half). `frameSection` decides whether a link
+closes in on a place (LochViewer's close-up) or keeps the distance. The background of a CaveView
+`theme` sets LochViewer's, with its dark or light look to suit it.
+
+What only LochViewer reads, under `lochviewer`:
+
+| key | what it is |
+|---|---|
+| `theme` | LochViewer's own: `'dark'`, `'light'`, or `{ base, colors: { background, legs, splays, stations, stationLabels, scraps, box } }`, each colour `#rgb`, `#rrggbb`, a numeric `rgb()`/`hsl()` or a colour name. Over the one taken from `theme` |
+| `view` | the layers and colouring it opens with, by its own names (`{ stations: true }`, `{ shading: 'height' }`); over the component's. The stations' squares are off unless this turns them on: drawn over a whole cave they cover the legs and the colours |
+| `pixelRatioCap` | the drawing's pixel ratio at most, 0.5 to 4 (1.5 by default) |
+
+The viewer's strip has a fullscreen control: it gives the block the screen, as the trips'
+own buttons do (`api.fullscreen('model')`), with the same cover over the window where the
+browser refuses an element the screen.
+
+What it says when it cannot draw is the page's (`labels.unreadable`, `labels.noDrawing`); the
+viewer shows nothing of its own. `api.viewerKind` is `'caveview'` or `'lochviewer'` once a
+model has a viewer, and `api.viewer` / `api.ui` are CaveView's objects (null for LochViewer).
 
 ## Markup
 
@@ -704,21 +766,15 @@ the page shows and nothing else: no link, no signed address, not the survey's ow
 
 ## Which way the model is being looked at
 
-The viewer will not tell you. `viewer.view` answers `VIEW_PLAN` whatever the view actually
+CaveView will not tell you. `viewer.view` answers `VIEW_PLAN` whatever the view actually
 is, and so does `getView()` — measured by setting each of the five views in turn and reading
 all five back as `1`. The property is also **non-configurable**, so it cannot be wrapped to
-listen in (`defineProperty` throws `Cannot redefine property: view`).
+listen in (`defineProperty` throws `Cannot redefine property: view`). So the component sets
+the view and never reads it back: `api.setView('VIEW_PLAN')` is the public form, for either
+viewer, and a view asked for before the survey is in is said in the console and dropped.
 
-So the component keeps the note itself. Every place here that changes the view goes through
-`setView()`, and the one other thing that can change it — a reader pressing a view button in
-the toolbar — is watched directly, since those buttons are ours and their order is the list
-we asked for. That is the complete set of ways the view can change, which is what makes the
-note trustworthy. `api.setView('VIEW_PLAN')` is the public form; plain assignment to
-`viewer.view` works but leaves the note stale.
-
-This exists so that **flying to a place keeps the view it was seen from**. Framing a section
-swings the camera on its own; without knowing what the reader was looking at there is nothing
-to put back. `focus()` re-applies the remembered view one frame after the flight.
+**Flying to a place keeps the view it was seen from**, by the fork's `keepView` (below), not
+by putting a remembered view back afterwards; LochViewer's focus never turns the model.
 
 Verified by reading the viewer's own HUD out of the rendered frame (the dials are drawn into
 the canvas, so this is the only truthful readout): on load `0° / 000°`, and after flying to a

@@ -25,9 +25,13 @@ const dist = join(root, 'dist');
 const main = readFileSync(join(plugin, `${slug}.php`), 'utf8');
 const version = /^\s*\*\s*Version:\s*(\S+)/m.exec(main)?.[1];
 const build = /define\( 'SILEX_CE_CAVEVIEW_BUILD', '([^']+)' \);/.exec(main)?.[1];
-if (!version || !build) throw new Error('the plugin header names no Version, or no SILEX_CE_CAVEVIEW_BUILD');
+const loch = /define\( 'SILEX_CE_LOCHVIEWER_BUILD', '([^']+)' \);/.exec(main)?.[1];
+if (!version || !build || !loch) throw new Error('the plugin header names no Version, or no SILEX_CE_CAVEVIEW_BUILD, or no SILEX_CE_LOCHVIEWER_BUILD');
 if (!existsSync(join(plugin, 'vendor', 'caveview', build, 'js', 'CaveView2.min.js'))) {
   throw new Error(`vendor/caveview/${build}/ is not in the plugin`);
+}
+if (!existsSync(join(plugin, 'vendor', 'dankez-caveview', loch, 'lochviewer.js'))) {
+  throw new Error(`vendor/dankez-caveview/${loch}/ is not in the plugin`);
 }
 
 // The stamp cave-trips.js asks for cave-journal.js under: the first twelve hex of its SHA-256.
@@ -108,12 +112,13 @@ pluginEntries.push([`${slug}/LICENSE.txt`, readFileSync(join(root, 'LICENSE'))],
 const pluginZip = join(dist, `${slug}-${version}.zip`);
 writeFileSync(pluginZip, zip(pluginEntries));
 
-// The standalone kit: the example page and its data set, the component, the viewer build.
+// The standalone kit: the example pages and their data set, the component, the two viewers.
 const kit = join(dist, 'standalone');
 cpSync(join(root, 'standalone'), kit, { recursive: true });
 cpSync(join(plugin, 'assets', 'js'), join(kit, 'js'), { recursive: true });
 cpSync(join(plugin, 'assets', 'css'), join(kit, 'css'), { recursive: true });
 cpSync(join(plugin, 'vendor', 'caveview', build), join(kit, 'caveview'), { recursive: true });
+cpSync(join(plugin, 'vendor', 'dankez-caveview', loch), join(kit, 'lochviewer'), { recursive: true });
 for (const notice of ['LICENSE', 'NOTICE.md']) cpSync(join(root, notice), join(kit, notice));
 const kitEntries = walk(kit).map((p) => [`${slug}-standalone/${p}`, readFileSync(join(kit, p))]);
 const kitZip = join(dist, `${slug}-standalone-${version}.zip`);

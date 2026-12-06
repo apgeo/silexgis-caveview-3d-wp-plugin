@@ -54,8 +54,10 @@ component (`docs/component.md`) and ships it together with a build of the
 
 ## Where the code comes from
 
-The plugin ships the component (`assets/`) and a build of the CaveView fork
-(`vendor/caveview/<version>/`), and both are updated with the plugin. Either can be replaced by a
+The plugin ships the component (`assets/`), a build of the CaveView fork
+(`vendor/caveview/<version>/`) and the LochViewer library (`vendor/dankez-caveview/<release>/`,
+a release's folder copied whole; a page imports it only when it is drawn with LochViewer), and
+all three are updated with the plugin. The component and the CaveView build can each be replaced by a
 directory on the site, named on *Settings → 3D models* — a newer viewer build uploaded ahead of a
 plugin release, or a component under development. Such a directory is a path from the root of the
 host, and the settings screen refuses one whose code is not there (`js/cave-embed.js` under the
@@ -64,7 +66,14 @@ disk under the WordPress directory, so it serves only a WordPress installed at t
 host; the copies the plugin ships have no such limit.
 
 Every page with a model is told the viewer build's address as `SilexCaveEmbedSite.home`, so a
-page's configuration needs no `home` of its own.
+page's configuration needs no `home` of its own, and the LochViewer library's as
+`SilexCaveEmbedSite.lochviewer`. CaveView is loaded on every page with a model, LochViewer's or
+not: a page that asks for LochViewer and needs what it does not draw yet is drawn with CaveView.
+
+The library loads its workers, fonts and texture from beside its module, and a browser refuses a
+module or a worker served as anything but JavaScript. `vendor/dankez-caveview/.htaccess` sets the
+three types it needs (`.js`, `.woff2`, `.png`) for Apache and LiteSpeed; another server needs the
+same in its own configuration.
 
 ## Configuring a page
 
@@ -78,7 +87,7 @@ page —
 ```
 
 (attributes: `id`, `places` = `on`|`off`, `places_id`, `height`, `width`, `class`,
-`config`; the caption goes between the tags, never in an attribute, because attributes die
+`config`, `viewer` = `caveview`|`lochviewer`; the caption goes between the tags, never in an attribute, because attributes die
 to curly-quote substitution) — and its **configuration**, the JSON object that
 `SilexCaveEmbed.create()` receives: the survey, the viewer's home, the places with their
 stations, the pictures by station, the published trips' slots. The fields are documented
@@ -166,6 +175,7 @@ closing tag, and everything the page prints after it would become script text.
 |---|---|---|
 | `silex_ce_assets_base` | a component directory of the site's own (with `css/`, `js/`, `pages/`), or empty (the default) for the plugin's `assets/` | *Settings → 3D models* |
 | `silex_ce_caveview_home` | a CaveView build of the site's own, or empty (the default) for the plugin's `vendor/caveview/<version>/`; every page is told the build in use as `SilexCaveEmbedSite.home` | *Settings → 3D models* |
+| `silex_ce_viewer` | the viewer a page is drawn with when neither its configuration (`viewer`) nor its shortcode (`viewer="…"`) names one: `caveview` (the default) or `lochviewer`; pages are told it as `SilexCaveEmbedSite.viewer` | *Settings → 3D models* |
 | `silex_ce_label_scale` | how large the models write their station names, as a part of the viewer's own size (`1` by default) | *Settings → 3D models* |
 | `silex_ce_language` | the language a page with a model opens in unless its configuration names one: `auto` (the default: the site's language where the component offers it, English otherwise), `ro` or `en`; pages are always handed the two-letter code, never `auto` | *Settings → 3D models* |
 | `silex_cave_autolink` | the alias table for automatic place links (`{version, switches, entries}`) | *Settings → 3D models (caves)* |

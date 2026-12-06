@@ -40,6 +40,28 @@ The fork's `silexgis` branch is shared with other consumers (the SilexGIS applic
 others vendor the same builds), and the same GitHub repository also carries unrelated `modernized/*`
 branches. Vendor only from `silexgis` and only stamped `2.9.0-slx.<n>` versions.
 
+## The LochViewer library (`plugin/silexgis-caveview-3d/vendor/dankez-caveview/<release>/`)
+
+The second viewer is a release of the `modernized/component` branch of the same GitHub
+repository, published by the SilexGIS effort that keeps it on an integration desk on the
+development machine (`/srv/data/integration/dankez-viewer/`): each release is a folder with
+`lib/` (the library), `lib.SHA256SUMS`, a changelog, the contract the component is written
+against and what a consumer shows before its work counts. The component never patches the
+library: what it needs that the library does not have is asked for on that desk.
+
+Vendoring a release:
+
+1. Copy the release's `lib/` whole to `vendor/dankez-caveview/<release>/` and its
+   `lib.SHA256SUMS` to `vendor/dankez-caveview/<release>.SHA256SUMS`. Remove the previous
+   release's folder and checksums. Never change a byte inside the folder (`.gitattributes` keeps
+   git from changing line ends there).
+2. Set `SILEX_CE_LOCHVIEWER_BUILD` in `silexgis-caveview-3d.php`, the tag and commit in
+   `NOTICE.md`, and the changelog. Read the release's changelog for anything the component calls
+   that changed.
+3. `node tests/run.mjs` checks the folder against the checksums, file for file; `node
+   tests/wp/check.mjs` draws a LochViewer page from it, under a hostile theme stylesheet, and
+   stops and counts every request off the site's origin.
+
 ## The trips fold (`assets/js/silexgis-trips.js`)
 
 Compiled from SilexGIS (`client/src/publictrips/`, `npm run build:trips`), never edited here. When
@@ -50,7 +72,8 @@ sites that have not updated, so SilexGIS adds before it removes.
 
 ## Releasing the plugin
 
-1. `node tests/run.mjs` and `node tests/wp/check.mjs` (both images) green.
+1. `node tests/run.mjs` and `node tests/wp/check.mjs` (both images) green, and after
+   `node tools/build-zip.mjs`, `node tests/standalone-check.mjs`.
 2. Bump `Version:` and `SILEX_CE_VERSION` in `silexgis-caveview-3d.php` and `Stable tag:` in
    `readme.txt`; add the changelog entry.
 3. `node tools/build-zip.mjs`; tag `v<version>` and attach both zips to a GitHub release. The zips
