@@ -6,7 +6,9 @@ driven by configuration. The same component runs on any web page without WordPre
 
 It draws the survey with a build of the SilexGIS fork of
 [CaveView.js](https://github.com/apgeo/CaveView.js/tree/silexgis) (`.lox`, `.3d` and `.plt`
-surveys), and adds:
+surveys) — or, for a page that chooses it, with **LochViewer**, the SilexGIS fork of dankez's
+CaveView.js as a library (`viewer: "lochviewer"`; see [the two viewers](docs/component.md#two-viewers))
+— and adds:
 
 - a **place list** beside the model that flies the camera to each place, and place names in the
   page's text turned into links to the model;
@@ -22,11 +24,11 @@ surveys), and adds:
 
 | path | what it is |
 |---|---|
-| `plugin/silexgis-caveview-3d/` | the WordPress plugin, exactly as installed (`assets/` the component, `vendor/caveview/<version>/` the viewer build) |
-| `standalone/` | the component on a plain page, with an example data set |
+| `plugin/silexgis-caveview-3d/` | the WordPress plugin, exactly as installed (`assets/` the component, `vendor/caveview/<version>/` the CaveView build, `vendor/dankez-caveview/<release>/` the LochViewer library) |
+| `standalone/` | the component on a plain page (`index.html` with CaveView, `lochviewer.html` with LochViewer), with an example data set |
 | `examples/` | page configurations, as pasted into the plugin's box |
 | `docs/` | [the plugin](docs/plugin.md), [the component and its configuration](docs/component.md), [how this repository relates to the viewer fork and to sites that use it](docs/maintaining.md) |
-| `tests/` | `run.mjs` (seconds, no WordPress) and `wp/check.mjs` (a real WordPress in Docker) |
+| `tests/` | `run.mjs` (seconds, no WordPress), `wp/check.mjs` (a real WordPress in Docker) and `standalone-check.mjs` (the kit in a browser) |
 | `tools/` | `build-zip.mjs` (the release zips), `build-translations.py`, `stamp-journal.py` |
 
 ## Install
@@ -59,8 +61,8 @@ fields are documented in [docs/component.md](docs/component.md).
 
 ## Without WordPress
 
-`node tools/build-zip.mjs` writes `dist/standalone/` — `index.html`, the component, the viewer
-build and an example data set — which any static web server can serve. See
+`node tools/build-zip.mjs` writes `dist/standalone/` — `index.html` and `lochviewer.html`, the
+component, both viewers and an example data set — which any static web server can serve. See
 [standalone/README.md](standalone/README.md).
 
 ## Develop
@@ -72,6 +74,7 @@ node tests/run.mjs                    # PHP 7.4 and 8.3 unit checks, translation
 node tests/wp/check.mjs               # WordPress 6.1 on PHP 7.4 in Docker (~4 min)
 WP_IMAGE=wordpress:latest node tests/wp/check.mjs
 node tools/build-zip.mjs              # dist/: the plugin zip and the standalone kit
+node tests/standalone-check.mjs       # the kit's two pages in a browser (after build-zip)
 ```
 
 `tests/wp/check.mjs` imports Playwright with Chromium from this directory's `node_modules`, or from
@@ -83,6 +86,7 @@ After editing `assets/js/cave-journal.js`, run `python3 tools/stamp-journal.py` 
 
 ## Licence
 
-GPL-2.0-or-later (`LICENSE`). The CaveView.js build is MIT, and the SilexGIS trips fold
+GPL-2.0-or-later (`LICENSE`). The CaveView.js build and the LochViewer library are MIT (the
+library's fonts are under their own licences, in its `licenses/`), and the SilexGIS trips fold
 (`assets/js/silexgis-trips.js`) is used under GPL-2.0-or-later, one of the two licences SilexGIS
 offers it under; see [NOTICE.md](NOTICE.md).

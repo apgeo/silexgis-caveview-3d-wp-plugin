@@ -43,6 +43,15 @@ The pages' directory is `wp-content/uploads/silexgis-caveview-3d/pages/`.
 **The code ships with the plugin**: the component, and a build of the SilexGIS fork of
 CaveView.js. Either can be replaced by a directory on the site, named on *Settings → 3D models*.
 
+**Two viewers.** A model is drawn with CaveView, or with LochViewer — the SilexGIS fork of
+dankez's CaveView.js, shipped with the plugin as a library and loaded only by a page drawn with
+it. It is chosen by the shortcode (`viewer="lochviewer"`), by the page's configuration
+(`"viewer": "lochviewer"`) or for the whole site on *Settings → 3D models*. LochViewer draws the
+model, its places, the links to them and the tour, inside a shadow root of its own that a
+theme's stylesheet does not reach. A page with published trips, photographs at stations, the
+surveyors' comments written on the model or a terrain is drawn with CaveView, and the page says
+why to the people who may edit it.
+
 **Data sets.** A cave can be drawn from plain files — `cave.json` (the survey file, the named
 places, the photographs), `trips.json` and `media/` — with no installation behind it. The site
 writes such a set for each cave whose published trips it follows, and imports others from zip
@@ -98,6 +107,14 @@ Administrator. For everybody, the addresses in it (`home`, `surveyDirectory`,
 `terrainDirectory`, `pictures.root`, `pictures.thumbnails`, `trips.source.base`) must be paths
 on this site, beginning with a single `/`; a configuration naming another host is refused at
 save and never printed.
+
+= Which viewer draws a page? =
+
+The shortcode's `viewer="…"` attribute if it has one, else the configuration's `viewer`, else the
+site's choice on *Settings → 3D models*, which is CaveView until it is changed. A page that asks
+for LochViewer and needs something it does not draw yet is drawn with CaveView; logged in as
+somebody who may edit the page, you see a note under the model naming the setting that caused
+it.
 
 = What happens when I deactivate the plugin? =
 

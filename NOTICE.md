@@ -1,7 +1,7 @@
 # Notices
 
 The plugin and the component are licensed under the GNU General Public License, version 2 or
-(at your option) any later version — see `LICENSE`. Three parts come from elsewhere; their
+(at your option) any later version — see `LICENSE`. Four parts come from elsewhere; their
 licences are below.
 
 ## CaveView.js (the SilexGIS fork) — MIT
@@ -28,6 +28,23 @@ three.js (MIT, <https://github.com/mrdoob/three.js>).
 > NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
 > DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## LochViewer (the SilexGIS fork of dankez's CaveView.js) — MIT
+
+`plugin/silexgis-caveview-3d/vendor/dankez-caveview/<release>/` is the library folder of a release
+of the `modernized/component` branch of <https://github.com/apgeo/CaveView.js>, a fork of
+CaveView.js by DankeZ (LochViewer, <https://github.com/dankez/CaveView.js>), copied unchanged:
+`2.5.15-slx.4` is the tag `v2.5.15-slx.4`, commit `10baca9b`, and
+`vendor/dankez-caveview/2.5.15-slx.4.SHA256SUMS` lists every file of it. The viewer is MIT; its
+text is `licenses/LICENSE-LochViewer.txt` in the folder. The folder also carries three fonts under
+their own licences, whose texts are beside it: Inter and JetBrains Mono (SIL Open Font License
+1.1) and a subset of Material Symbols (Apache License 2.0); they are separate files the viewer
+loads, not compiled into anything here.
+
+The library's script compiles in the libraries the release depends on — React and React DOM,
+three.js, @react-three/fiber and @react-three/drei, three-mesh-bvh, three-geo, proj4 and geotiff
+(MIT) and lucide-react (ISC) — with what they depend on in turn. Their notices are not yet in the
+release's `licenses/` folder; they are to be added there by the library's own release.
 
 ## The SilexGIS published-trip fold — AGPL-3.0-or-later OR GPL-2.0-or-later
 
