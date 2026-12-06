@@ -1003,7 +1003,6 @@
 			return null;
 		}
 
-		var viewer = embed.viewer;
 		var host = document.getElementById(embed.config.container);
 
 		// ---- state --------------------------------------------------------------
@@ -2575,9 +2574,12 @@
 
 		// ---- the roads they took ------------------------------------------------
 
+		// The trails are drawn by the viewer behind the component's seam, which has them
+		// where the viewer draws them (`embed.trails`, null where it does not).
 		function clearTrails() {
-			if (!viewer.removeTrail) return;
-			trailIds.forEach(function (t) { viewer.removeTrail(t.id); });
+			var trails = embed.trails;
+			if (!trails) return;
+			trailIds.forEach(function (t) { trails.remove(t.id); });
 			trailIds = [];
 			lastFollowStation = null;
 		}
@@ -2592,7 +2594,8 @@
 		 */
 		function buildTrails() {
 			clearTrails();
-			if (!cfg.trails.enabled || !viewer.addTrail || !track) return;
+			var trails = embed.trails;
+			if (!cfg.trails.enabled || !trails || !track) return;
 
 			(track.participants || []).forEach(function (p) {
 				var refs = [];
@@ -2625,7 +2628,7 @@
 				if (refs.length < 2) return;
 
 				var id = 'trail-' + p.ordinal;
-				var info = viewer.addTrail(id, refs, {
+				var info = trails.add(id, refs, {
 					color: colorFor(String(p.ordinal)),
 					width: cfg.trails.width,
 					progress: 0
@@ -2643,6 +2646,8 @@
 		}
 
 		function updateTrails() {
+			var trails = embed.trails;
+			if (!trails) return;
 			trailIds.forEach(function (t) {
 				var shownTo = 0;
 				// How far along the road they had got by now: the last reported place
@@ -2654,8 +2659,8 @@
 				}
 				var fraction = t.info.lengthM > 0 ? shownTo / t.info.lengthM : 0;
 				var hidden = follow && !followedOrdinal(t.ordinal);
-				viewer.updateTrail(t.id, null, { visible: !hidden });
-				viewer.setTrailProgress(t.id, fraction);
+				trails.update(t.id, null, { visible: !hidden });
+				trails.progress(t.id, fraction);
 			});
 		}
 

@@ -12,7 +12,10 @@
  *     somebody obtained every link anew.
  *   - silex_cave_autolink holds the alias table, typed in by hand.
  *   - silex_ce_assets_base and silex_ce_caveview_home say where the code is on this
- *     server, silex_ce_label_scale how large the models write their station names, and
+ *     server, silex_ce_viewer which viewer draws a page that names none,
+ *     silex_ce_language the language the pages open in, silex_ce_label_scale how large the
+ *     models write their station names, silex_ce_keep_copy and silex_ce_cache_notice
+ *     whether the site keeps its own copy of the trips and says when it shows it, and
  *     silex_trips_generation is the counter the trips cache is keyed by.
  *   - each page's configuration is post meta (_silex_cave_embed_config), and belongs to
  *     the page as much as its text does.
