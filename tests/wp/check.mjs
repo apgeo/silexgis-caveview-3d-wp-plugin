@@ -377,8 +377,8 @@ try {
 
 	// ---- a station pressed ------------------------------------------------------------------------
 	// The page draws its stations in a colour nothing else on the model has (its own LochViewer
-	// settings), so one can be found in the picture and pressed: not the place just flown to, whose
-	// press this release of the library does not report, but one beside it.
+	// settings), so one can be found in the picture and pressed: first one beside the place just
+	// flown to, then that place itself, which stands marked in the middle of the model.
 	r = await visit(setup.lochPress);
 	check('press page: drawn with LochViewer, with the page\'s own LochViewer layers', (await lochDrawn()) && (await stripToggle('Stations')) === 'true', String(await stripToggle('Stations').catch(() => 'no strip')));
 	await page.evaluate(() => document.querySelector('#cave_places a.cave_place_link').click());
@@ -436,6 +436,32 @@ try {
 		} catch { /* not taken for a station; the next */ }
 	}
 	check('press page: a station pressed opens the viewer\'s card for it', card, JSON.stringify({ pressed, box: at }));
+	// The mark the library draws round the place flown to once took the press for itself, so a
+	// press there opened nothing. The card is closed first: at this width it sits over the lower
+	// half of the model and could take the press instead.
+	const flownTo = await page.evaluate(() => document.querySelector('#cave_places a.cave_place_link').getAttribute('data-selection'));
+	const closed = await page.evaluate(() => {
+		const el = document.querySelector('#cave_model > .cave_embed_lochviewer').shadowRoot.querySelector('.station-detail-card');
+		const x = el && [...el.querySelectorAll('button')].find((b) => /^close$/i.test(b.getAttribute('aria-label') || ''));
+		if (!x) return false;
+		x.click();
+		return true;
+	});
+	await sleep(800);
+	await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+	let markedCard = false;
+	try {
+		await page.waitForFunction((ref) => {
+			const el = document.querySelector('#cave_model > .cave_embed_lochviewer').shadowRoot.querySelector('.station-detail-card');
+			return el && el.getBoundingClientRect().width > 0 && el.textContent.includes(ref);
+		}, flownTo, { timeout: 8_000 });
+		markedCard = true;
+	} catch { /* no card, or another station's */ }
+	const cardSays = await page.evaluate(() => {
+		const el = document.querySelector('#cave_model > .cave_embed_lochviewer').shadowRoot.querySelector('.station-detail-card');
+		return el ? el.getAttribute('aria-label') : null;
+	});
+	check('press page: a press on the place flown to, marked in the middle, opens its card', closed && markedCard, JSON.stringify({ flownTo, closed, card: cardSays }));
 	await sleep(1500);
 	const sweptPress = await page.evaluate((base) => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /^https?:/.test(n) && !n.startsWith(base)), BASE);
 	check('press page: nothing was asked of another origin, with a place flown to and a station pressed',
@@ -470,6 +496,24 @@ try {
 	check('hostile theme: and their lettering is the viewer\'s, not the theme\'s', hostile && !/comic/i.test(hostile.font) && hostile.spacing === plain.spacing && hostile.transform === plain.transform, JSON.stringify(hostile && { font: hostile.font, spacing: hostile.spacing, transform: hostile.transform }));
 	check('hostile theme: the drawing still fills the model\'s box', hostile && hostile.canvas && Math.abs(hostile.canvas.w - hostile.box.w) < 3 && Math.abs(hostile.canvas.h - hostile.box.h) < 3, JSON.stringify(hostile && { box: hostile.box, canvas: hostile.canvas }));
 	check('hostile theme: no uncaught error', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
+
+	// ---- the reader choosing Romanian: the library's own strip speaks it too -----------------
+	r = await visit(setup.loch);
+	await lochDrawn();
+	const stripLabels = () => page.evaluate(() => [...document.querySelector('#cave_model > .cave_embed_lochviewer').shadowRoot.querySelectorAll('button')]
+		.map((b) => b.getAttribute('aria-label') || b.title || ''));
+	const englishStrip = await stripLabels();
+	const roChoice = page.locator('.cave_lang_choice[data-lang="ro"]');
+	const canChoose = (await roChoice.count()) === 1;
+	if (canChoose) {
+		await Promise.all([page.waitForEvent('load', { timeout: 60_000 }), roChoice.click()]);
+		await lochDrawn();
+	}
+	const romanianStrip = canChoose ? await stripLabels() : [];
+	check('Romanian chosen on a LochViewer page: the library\'s strip is in Romanian',
+		canChoose && englishStrip.some((l) => /fullscreen/i.test(l)) && romanianStrip.includes('Ecran complet') && !romanianStrip.some((l) => /fullscreen/i.test(l)),
+		JSON.stringify({ canChoose, english: englishStrip.slice(0, 4), romanian: romanianStrip.slice(0, 4) }));
+	await page.evaluate(() => { try { localStorage.removeItem('silexCaveEmbed.language'); } catch (e) { /* nothing kept */ } });
 
 	// ---- fullscreen refused, inside an ancestor that traps a fixed element ------------------
 	r = await visit(setup.loch);
