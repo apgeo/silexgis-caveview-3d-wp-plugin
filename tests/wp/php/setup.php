@@ -68,4 +68,42 @@ $config = json_decode( file_get_contents( '/silex-examples/page-config.json' ), 
 file_put_contents( $pages['file'] . 'model-by-file.js', 'window.SilexCaveEmbed.create(' . wp_json_encode( $config ) . ');' );
 $out['file']    = silex_test_page( 'model-by-file', '[silexgis_cave id="cave_model" places_id="cave_places"]' );
 
+// Pages drawn with LochViewer. The example set has a photograph at a station, which LochViewer does
+// not show yet, so these name the set's survey and places themselves and leave its photographs out.
+$set   = json_decode( file_get_contents( '/silex-set/cave.json' ), true );
+$sets  = silex_ce_datasets_for_pages();
+$plain = array(
+	'container'       => 'cave_model',
+	'placeList'       => 'cave_places',
+	'placeListTitle'  => array( 'en' => 'Places in the cave' ),
+	'surveyDirectory' => wp_make_link_relative( $sets['example']['base'] ),
+	'survey'          => $set['survey']['file'],
+	'places'          => $set['places'],
+	'view'            => 'VIEW_PLAN',
+	'toolbar'         => array( 'placement' => 'top' ),
+);
+$link = "\n\n" . '<p>A link to <a class="cv_goto" href="#cave_model" data-selection="p8.christmas_aven.2">the foot of the aven</a>.</p>';
+// Asked for by the shortcode.
+$tour = array( 'steps' => array(
+	array( 'caption' => 'From above', 'delay' => 1, 'view' => array( 'view' => 'VIEW_PLAN', 'stations' => true ) ),
+	array( 'caption' => 'From the south', 'delay' => 1, 'view' => array( 'view' => 'VIEW_ELEVATION_N', 'shadingMode' => 'SHADING_HEIGHT', 'splays' => false ) ),
+) );
+$out['loch']       = silex_test_page( 'loch-model', '[silexgis_cave id="cave_model" places_id="cave_places" viewer="lochviewer"]' . $link, wp_json_encode( array_merge( $plain, array( 'tour' => $tour ) ) ) );
+// Asked for by the shortcode, with published trips: drawn with CaveView, and the editors told why.
+$out['lochTrips']  = silex_test_page( 'loch-trips', '[silexgis_cave id="cave_model" places_id="cave_places" viewer="lochviewer"]', file_get_contents( '/silex-examples/page-config.json' ) );
+// Asked for by the configuration, and the shortcode says otherwise: the shortcode wins.
+$out['lochRuled']  = silex_test_page( 'loch-overruled', '[silexgis_cave id="cave_model" places_id="cave_places" viewer="caveview"]', wp_json_encode( array_merge( $plain, array( 'viewer' => 'lochviewer' ) ) ) );
+// Named by nothing: the site's default, which the check switches.
+$out['lochSite']   = silex_test_page( 'loch-site-default', '[silexgis_cave id="cave_model" places_id="cave_places"]', wp_json_encode( $plain ) );
+// Stations drawn, in a colour nothing else on the model has, so the check can find one to press;
+// also LochViewer's own settings passed through the configuration.
+$out['lochPress'] = silex_test_page( 'loch-press', '[silexgis_cave id="cave_model" places_id="cave_places" viewer="lochviewer"]', wp_json_encode( array_merge( $plain, array(
+	'lochviewer' => array(
+		'theme' => array( 'base' => 'dark', 'colors' => array( 'stations' => '#ff00ff', 'legs' => '#3060ff' ) ),
+		'view'  => array( 'stations' => true, 'shading' => 'single', 'stationLabels' => false ),
+	),
+) ) ) );
+// A survey that is not there: the page's own words for it.
+$out['lochMissing'] = silex_test_page( 'loch-missing', '[silexgis_cave id="cave_model" places_id="cave_places" viewer="lochviewer"]', wp_json_encode( array_merge( $plain, array( 'survey' => 'no-such-survey.3d' ) ) ) );
+
 echo wp_json_encode( $out ) . "\n";

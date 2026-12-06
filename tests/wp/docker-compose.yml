@@ -35,6 +35,8 @@ services:
       - html:/var/www/html
       - ../../plugin/silexgis-caveview-3d:/var/www/html/wp-content/plugins/silexgis-caveview-3d:ro
       - ./mu-plugins/test-body-class.php:/var/www/html/wp-content/mu-plugins/test-body-class.php:ro
+      - ./mu-plugins/test-hostile-theme.php:/var/www/html/wp-content/mu-plugins/test-hostile-theme.php:ro
+      - ./mu-plugins/test-hostile-theme.css:/var/www/html/wp-content/mu-plugins/test-hostile-theme.css:ro
       - ./php:/silex-test:ro
       - ../../standalone/set-example:/silex-set:ro
       - ../../examples:/silex-examples:ro

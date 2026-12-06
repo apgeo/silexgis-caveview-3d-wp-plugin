@@ -64,6 +64,9 @@ function wp_json_encode( $v, $flags = 0 ) { return json_encode( $v, $flags ); }
 function wp_parse_args( $args, $defaults = array() ) { return array_merge( $defaults, (array) $args ); }
 function is_singular() { return true; }
 function get_post() { return $GLOBALS['silex_post']; }
+// Whether the reader may edit the page: what WordPress would answer for `edit_post` on it.
+$GLOBALS['silex_can_edit'] = false;
+function current_user_can( $capability, $id = null ) { return 'edit_post' === $capability && 7 === $id && $GLOBALS['silex_can_edit']; }
 function wp_enqueue_style() {}
 function wp_enqueue_script() {}
 function wp_add_inline_script( $handle, $code, $position = 'after' ) { $GLOBALS['silex_inline'][] = $code; }
@@ -85,7 +88,7 @@ function check( $name, $ok, $detail = '' ) {
 $main = file_get_contents( $plugin_dir . '/silexgis-caveview-3d.php' );
 define( 'SILEX_CE_FILE', $plugin_dir . '/silexgis-caveview-3d.php' );
 define( 'SILEX_CE_DIR', $plugin_dir );
-foreach ( array( 'SILEX_CE_VERSION', 'SILEX_CE_SLUG', 'SILEX_CE_CAVEVIEW_BUILD', 'SILEX_CE_SHORTCODE', 'SILEX_CE_REST_NAMESPACE', 'SILEX_CE_UPLOADS_DIR', 'SILEX_CE_META_KEY', 'SILEX_CE_OPTION_ASSETS_BASE', 'SILEX_CE_OPTION_CAVEVIEW_HOME',
+foreach ( array( 'SILEX_CE_VERSION', 'SILEX_CE_SLUG', 'SILEX_CE_CAVEVIEW_BUILD', 'SILEX_CE_LOCHVIEWER_BUILD', 'SILEX_CE_DEFAULT_VIEWER', 'SILEX_CE_OPTION_VIEWER', 'SILEX_CE_SHORTCODE', 'SILEX_CE_REST_NAMESPACE', 'SILEX_CE_UPLOADS_DIR', 'SILEX_CE_META_KEY', 'SILEX_CE_OPTION_ASSETS_BASE', 'SILEX_CE_OPTION_CAVEVIEW_HOME',
 	'SILEX_CE_OPTION_LABEL_SCALE', 'SILEX_CE_DEFAULT_LABEL_SCALE', 'SILEX_CE_OPTION_LANGUAGE', 'SILEX_CE_LANGUAGE_AUTO' ) as $constant ) {
 	preg_match( "/define\( '" . $constant . "', '([^']+)' \);/", $main, $m ) || exit( "no $constant in the plugin's main file\n" );
 	define( $constant, $m[1] );
@@ -97,6 +100,8 @@ foreach ( array( 'SILEX_CE_LABEL_SCALE_MIN', 'SILEX_CE_LABEL_SCALE_MAX' ) as $co
 }
 preg_match( "/define\( 'SILEX_CE_LANGUAGES', (array\( '[^;]*\)) \);/", $main, $m ) || exit( "no SILEX_CE_LANGUAGES in the plugin's main file\n" );
 define( 'SILEX_CE_LANGUAGES', eval( 'return ' . $m[1] . ';' ) );
+preg_match( "/define\( 'SILEX_CE_VIEWERS', (array\( '[^;]*\)) \);/", $main, $m ) || exit( "no SILEX_CE_VIEWERS in the plugin's main file\n" );
+define( 'SILEX_CE_VIEWERS', eval( 'return ' . $m[1] . ';' ) );
 require $plugin_dir . '/includes/shortcode.php';
 require $plugin_dir . '/includes/assets.php';
 
@@ -214,6 +219,36 @@ foreach ( array(
 }
 $GLOBALS['silex_options'] = array();
 $GLOBALS['silex_locale']  = 'en_US';
+
+/* ---- the viewer every page is told ------------------------------------------------------------ */
+
+// The viewer a page is drawn with when it names none is one the plugin ships, whatever is stored;
+// the second viewer's module is the plugin's own copy, as a path on this host; and whether the
+// reader may edit the page is the reader's right, asked of WordPress for this page.
+/** The site's settings as the script tells them, or null. */
+function site_told() {
+	foreach ( inline_for( 'pagina', '' ) as $code ) {
+		if ( 0 === strpos( $code, 'window.SilexCaveEmbedSite = ' ) ) {
+			return json_decode( substr( $code, strlen( 'window.SilexCaveEmbedSite = ' ), -1 ) );
+		}
+	}
+	return null;
+}
+foreach ( array( array( null, 'caveview' ), array( 'lochviewer', 'lochviewer' ), array( 'caveview', 'caveview' ), array( 'constructor', 'caveview' ), array( '<script>', 'caveview' ) ) as $case ) {
+	list( $stored, $told ) = $case;
+	$GLOBALS['silex_options'] = null === $stored ? array() : array( SILEX_CE_OPTION_VIEWER => $stored );
+	$got = site_told();
+	check( 'stored viewer ' . var_export( $stored, true ) . ': pages are told "' . $told . '"', is_object( $got ) && $told === $got->viewer, var_export( is_object( $got ) ? $got->viewer : null, true ) );
+}
+$GLOBALS['silex_options'] = array();
+$got = site_told();
+check( 'pages are told the plugin\'s own LochViewer module, as a path on this host',
+	is_object( $got ) && '/wp-content/plugins/silexgis-caveview-3d/vendor/dankez-caveview/' . SILEX_CE_LOCHVIEWER_BUILD . '/lochviewer.js' === $got->lochviewer, var_export( is_object( $got ) ? $got->lochviewer : null, true ) );
+check( 'a reader WordPress says may not edit the page is told so', is_object( $got ) && false === $got->canEdit, var_export( is_object( $got ) ? $got->canEdit : null, true ) );
+$GLOBALS['silex_can_edit'] = true;
+$got = site_told();
+check( 'and one it says may, is told that', is_object( $got ) && true === $got->canEdit, var_export( is_object( $got ) ? $got->canEdit : null, true ) );
+$GLOBALS['silex_can_edit'] = false;
 
 if ( $as_json ) {
 	echo json_encode( $printed ) . "\n";
