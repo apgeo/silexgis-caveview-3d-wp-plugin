@@ -34,17 +34,21 @@ three.js (MIT, <https://github.com/mrdoob/three.js>).
 `plugin/silexgis-caveview-3d/vendor/dankez-caveview/<release>/` is the library folder of a release
 of the `modernized/component` branch of <https://github.com/apgeo/CaveView.js>, a fork of
 CaveView.js by DankeZ (LochViewer, <https://github.com/dankez/CaveView.js>), copied unchanged:
-`2.5.15-slx.4` is the tag `v2.5.15-slx.4`, commit `10baca9b`, and
-`vendor/dankez-caveview/2.5.15-slx.4.SHA256SUMS` lists every file of it. The viewer is MIT; its
+`2.5.15-slx.5` is the tag `v2.5.15-slx.5`, commit `36077b07`, and
+`vendor/dankez-caveview/2.5.15-slx.5.SHA256SUMS` lists every file of it. The viewer is MIT; its
 text is `licenses/LICENSE-LochViewer.txt` in the folder. The folder also carries three fonts under
 their own licences, whose texts are beside it: Inter and JetBrains Mono (SIL Open Font License
 1.1) and a subset of Material Symbols (Apache License 2.0); they are separate files the viewer
 loads, not compiled into anything here.
 
-The library's script compiles in the libraries the release depends on — React and React DOM,
-three.js, @react-three/fiber and @react-three/drei, three-mesh-bvh, three-geo, proj4 and geotiff
-(MIT) and lucide-react (ISC) — with what they depend on in turn. Their notices are not yet in the
-release's `licenses/` folder; they are to be added there by the library's own release.
+The library's script compiles in the packages the release depends on — React and React DOM,
+three.js, @react-three/fiber and @react-three/drei, three-mesh-bvh, proj4, geotiff, lucide-react
+and what they depend on in turn. `licenses/THIRD-PARTY-NOTICES.txt` in the folder names every one
+of them that is compiled into the release, with its version, its licence and the licence text it
+is published with; the library's build writes it from the packages it actually compiled. All are
+MIT, ISC, CC0-1.0, Zlib or BSD-3-Clause, except `lerc` (inside geotiff), which is under the Apache
+License 2.0: it ships no licence text of its own, so the release carries it as
+`licenses/LICENSE-Apache-2.0.txt`.
 
 ## The SilexGIS published-trip fold — AGPL-3.0-or-later OR GPL-2.0-or-later
 

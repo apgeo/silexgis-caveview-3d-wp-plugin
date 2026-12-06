@@ -67,7 +67,7 @@ define( 'SILEX_CE_CAVEVIEW_BUILD', '2.9.0-slx.25' );
  * vendor/dankez-caveview/: the second viewer a page may choose. Its folder is the release's,
  * copied whole, and is checked against vendor/dankez-caveview/<release>.SHA256SUMS.
  */
-define( 'SILEX_CE_LOCHVIEWER_BUILD', '2.5.15-slx.4' );
+define( 'SILEX_CE_LOCHVIEWER_BUILD', '2.5.15-slx.5' );
 
 /**
  * The viewers a page may be drawn with, by the name a configuration, a shortcode and the
