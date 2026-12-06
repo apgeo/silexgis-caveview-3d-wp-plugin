@@ -4,7 +4,7 @@ Tags: cave, 3d, survey, caveview, speleology
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,13 @@ Nothing. The share links, the alias table, the settings and each page's configur
 site's own; a reinstall finds them where they were.
 
 == Changelog ==
+
+= 0.2.1 =
+* LochViewer 2.5.15-slx.5. It speaks Romanian: on a page in Romanian, or for a reader who chooses
+  it, its strip, station card and help are in Romanian. A press on the station a place was flown
+  to now opens that station's card, and English readers no longer meet a few Slovak words.
+* The library's folder now carries the notices of every package compiled into it
+  (`licenses/THIRD-PARTY-NOTICES.txt`), and the plugin's NOTICE.md points to them.
 
 = 0.2.0 =
 * A second viewer: LochViewer (the SilexGIS fork of dankez's CaveView.js, release 2.5.15-slx.4),
