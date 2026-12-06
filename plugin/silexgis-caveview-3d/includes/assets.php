@@ -103,6 +103,24 @@ function silex_ce_caveview_script() {
 }
 
 /**
+ * The LochViewer library's module, as a path on this host, or '' where the plugin's copy is not
+ * on the disk. A page imports it by this address, and only a page drawn with LochViewer does:
+ * the library loads its workers, fonts and texture itself, from beside this file.
+ */
+function silex_ce_lochviewer_module() {
+	$relative = 'vendor/dankez-caveview/' . SILEX_CE_LOCHVIEWER_BUILD . '/lochviewer.js';
+
+	return file_exists( SILEX_CE_DIR . '/' . $relative ) ? silex_ce_plugin_path( $relative ) : '';
+}
+
+/** The viewer a page is drawn with when neither it nor its shortcode names one: a key of SILEX_CE_VIEWERS. */
+function silex_ce_viewer_setting() {
+	$value = (string) get_option( SILEX_CE_OPTION_VIEWER, SILEX_CE_DEFAULT_VIEWER );
+
+	return array_key_exists( $value, SILEX_CE_VIEWERS ) ? $value : SILEX_CE_DEFAULT_VIEWER;
+}
+
+/**
  * Where a page's configuration file is looked for, `<name>.js`: `pages/` in the component
  * directory the settings name, or, with the plugin's own component, a directory under the
  * uploads — never inside the plugin, which an update replaces whole.
@@ -179,10 +197,19 @@ function silex_ce_language() {
  * component reads it once as it is given a page's configuration, and the configuration wins
  * where both speak.
  */
-function silex_ce_site_settings_script() {
+function silex_ce_site_settings_script( $post = null ) {
+	$post = get_post( $post );
+
 	return 'window.SilexCaveEmbedSite = ' . wp_json_encode( array(
 		// The viewer build this site serves; a page's own `home` comes over it.
 		'home'        => silex_ce_caveview_home(),
+		// The viewer a page is drawn with when it names none, and the second viewer's module,
+		// which the component imports only for a page drawn with it.
+		'viewer'      => silex_ce_viewer_setting(),
+		'lochviewer'  => silex_ce_lochviewer_module(),
+		// Whether the person reading may edit this page: a page asked to be drawn with LochViewer
+		// and drawn with CaveView instead says why on the page to them, and to nobody else.
+		'canEdit'     => $post instanceof WP_Post && current_user_can( 'edit_post', $post->ID ),
 		'labelScale'  => silex_ce_label_scale(),
 		// The language every page opens in unless it says another; a reader's own choice,
 		// made on the page, comes over both.
@@ -387,7 +414,7 @@ add_action( 'wp_enqueue_scripts', function () {
 			// wp_add_inline_script( ..., 'before' ) attaches to a handle, so the data has to
 			// be added as the script it belongs to is enqueued rather than afterwards.
 			if ( $role === $set['inline_before'] ) {
-				wp_add_inline_script( $handle, silex_ce_site_settings_script(), 'before' );
+				wp_add_inline_script( $handle, silex_ce_site_settings_script( $post ), 'before' );
 				if ( function_exists( 'silex_autolink_inline_script' ) ) {
 					wp_add_inline_script( $handle, silex_autolink_inline_script(), 'before' );
 				}

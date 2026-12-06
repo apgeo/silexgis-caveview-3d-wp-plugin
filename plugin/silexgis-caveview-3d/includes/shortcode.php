@@ -12,6 +12,9 @@
  *     substitution and unescaped quotes; prose belongs between the tags.
  *   [/silexgis_cave]
  *
+ * viewer="lochviewer" (or "caveview") chooses the viewer for this block, over what the page's
+ * configuration and the site's settings say.
+ *
  * Emits exactly the markup the raw-HTML block held, so the component and its stylesheet
  * need no changes. Assets are NOT enqueued from here — the callback runs during
  * the_content, too late for head styles; the wp_enqueue_scripts hook in assets.php
@@ -128,6 +131,7 @@ function silex_ce_model_shortcode( $atts, $content = '' ) {
 		'width'     => '',
 		'class'     => '',
 		'config'    => '',   // read by the enqueue hook, not here
+		'viewer'    => '',   // a key of SILEX_CE_VIEWERS; read by the component from the container
 	), $atts, SILEX_CE_SHORTCODE );
 
 	// Ids are sanitised, not merely escaped: they end up in getElementById calls and CSS
@@ -149,7 +153,12 @@ function silex_ce_model_shortcode( $atts, $content = '' ) {
 	if ( 'off' !== $a['places'] ) {
 		$out .= '<div class="cave_embed_places" id="' . esc_attr( $pid ) . '"></div>';
 	}
-	$out .= '<div class="cave_embed_model" id="' . esc_attr( $id ) . '"></div></div>';
+	// The viewer this block asks for, where it names one: written on the model's element, where
+	// the component reads it before the page's configuration and the site's default. A name
+	// that is no viewer's is dropped, and the block is drawn as the page or the site says.
+	$viewer = strtolower( trim( (string) $a['viewer'] ) );
+	$viewer = array_key_exists( $viewer, SILEX_CE_VIEWERS ) ? ' data-viewer="' . esc_attr( $viewer ) . '"' : '';
+	$out   .= '<div class="cave_embed_model" id="' . esc_attr( $id ) . '"' . $viewer . '></div></div>';
 
 	if ( '' !== trim( (string) $content ) ) {
 		$out .= '<p class="cave_embed_caption">' . wp_kses_post( $content ) . '</p>';

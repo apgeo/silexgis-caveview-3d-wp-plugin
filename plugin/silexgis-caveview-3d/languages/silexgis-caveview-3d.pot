@@ -17,14 +17,14 @@ msgid "A cave's 3D survey model on a page — its places, photographs and the tr
 msgstr ""
 
 #. translators: 1: number of published pages carrying a model, 2: the shortcode, 3: the REST namespace
-#: silexgis-caveview-3d.php:179
+#: silexgis-caveview-3d.php:197
 #, php-format
 msgid "Deactivating SilexGIS CaveView 3D stops the 3D model on %1$d published page (its styles and scripts no longer load, and the [%2$s] shortcode shows as text) and the published trips' proxy (the %3$s routes answer 404). Deactivate the plugin?"
 msgid_plural "Deactivating SilexGIS CaveView 3D stops the 3D models on %1$d published pages (their styles and scripts no longer load, and the [%2$s] shortcode shows as text) and the published trips' proxy (the %3$s routes answer 404). Deactivate the plugin?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: silexgis-caveview-3d.php:214
+#: silexgis-caveview-3d.php:232
 msgid "the plugin is active but loads nothing, because another plugin — a second copy of this one, or an older site-specific plugin with the same functions — is already serving the 3D models. Deactivate one of the two."
 msgstr ""
 
@@ -36,7 +36,7 @@ msgstr ""
 msgid "3D models (caves)"
 msgstr ""
 
-#: includes/admin-autolink.php:63 includes/settings.php:292 includes/trips-proxy.php:1292
+#: includes/admin-autolink.php:63 includes/settings.php:318 includes/trips-proxy.php:1292
 msgid "You do not have the necessary permission."
 msgstr ""
 
@@ -48,7 +48,7 @@ msgid_plural "Saved: %d entries."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin-autolink.php:127 includes/settings.php:332
+#: includes/admin-autolink.php:127 includes/settings.php:358
 msgid "Automatic links to the 3D model"
 msgstr ""
 
@@ -110,7 +110,7 @@ msgstr ""
 msgid "A station can have several names, separated by %1$s. %2$s is the name of the survey file (e.g. %3$s); left empty, the row applies to every cave. A name used by two different stations is ignored — an ambiguous link would be a riddle, not a help."
 msgstr ""
 
-#: includes/admin-autolink.php:166 includes/admin-autolink.php:174 includes/settings.php:268
+#: includes/admin-autolink.php:166 includes/admin-autolink.php:174 includes/settings.php:294
 msgid "Cave"
 msgstr ""
 
@@ -144,7 +144,7 @@ msgstr ""
 msgid "+ New row"
 msgstr ""
 
-#: includes/admin-autolink.php:199 includes/settings.php:315 includes/trips-proxy.php:1458
+#: includes/admin-autolink.php:199 includes/settings.php:341 includes/trips-proxy.php:1458
 msgid "Save"
 msgstr ""
 
@@ -238,276 +238,290 @@ msgstr ""
 msgid "Open the page"
 msgstr ""
 
-#: includes/settings.php:13 includes/settings.php:14 includes/settings.php:296
+#: includes/settings.php:13 includes/settings.php:14 includes/settings.php:322
 msgid "3D models"
 msgstr ""
 
-#: includes/settings.php:53
+#: includes/settings.php:63
 msgid "How the model looks"
 msgstr ""
 
-#: includes/settings.php:55
+#: includes/settings.php:65
+msgid "Viewer"
+msgstr ""
+
+#: includes/settings.php:73
+msgid "The viewer that draws a page's model when neither the page's configuration (\"viewer\") nor its shortcode (viewer=\"…\") names one. CaveView draws everything the pages offer. LochViewer draws the model, its places, the links to them and the tour; a page with published trips, photographs at stations, the surveyors' comments drawn on the model, a terrain or a colouring LochViewer does not have is drawn with CaveView, and the page says why to the people who may edit it."
+msgstr ""
+
+#. translators: 1: the CaveView build the plugin ships, 2: the LochViewer release it ships
+#: includes/settings.php:76
+#, php-format
+msgid "The plugin ships CaveView %1$s and LochViewer %2$s. LochViewer is loaded only by a page drawn with it."
+msgstr ""
+
+#: includes/settings.php:81
 msgid "Default language of the pages"
 msgstr ""
 
 #. translators: %s: the language "the site's language" comes to on this site now, e.g. "English"
-#: includes/settings.php:61
+#: includes/settings.php:87
 #, php-format
 msgid "The site's language (now %s)"
 msgstr ""
 
-#: includes/settings.php:67
+#: includes/settings.php:93
 msgid "The language a page with a model opens in — its buttons, lists, figures and journal — when the page names no other in its configuration. A reader can choose another language on the page, with the small buttons at the end of the row of switches; their choice is kept in their browser."
 msgstr ""
 
 #. translators: %s: the languages the pages offer, e.g. "Română, English"
-#: includes/settings.php:70
+#: includes/settings.php:96
 #, php-format
 msgid "“The site's language” is the Site Language set under Settings → General when the pages offer it (%s), and English otherwise."
 msgstr ""
 
-#: includes/settings.php:75
+#: includes/settings.php:101
 msgid "Size of station names"
 msgstr ""
 
-#: includes/settings.php:79
+#: includes/settings.php:105
 msgid "How large the model writes the names of its stations and their comments, as a part of the viewer's own size: 1 is its size, 0.6 six tenths of it. It applies to every page with a model; a page whose configuration says “labelScale” keeps its own value. On very dense screens the writing never shrinks below what can still be read."
 msgstr ""
 
-#: includes/settings.php:101
+#: includes/settings.php:127
 msgid "The site's copy of the trips"
 msgstr ""
 
-#: includes/settings.php:103
+#: includes/settings.php:129
 msgid "Keep a copy of the installation's data on this site"
 msgstr ""
 
-#: includes/settings.php:107
+#: includes/settings.php:133
 msgid "Write the trips and the cave — the survey file, the named places, the photographs — to this site every five minutes, and draw the pages from that copy."
 msgstr ""
 
-#: includes/settings.php:109
+#: includes/settings.php:135
 msgid "Switched off, no copy is written and the one already on the server is left as it is but no longer used: the pages read the trips from the installation through this site as they are asked, and the cave through this site's own addresses, which ask the installation in turn. Nothing of the cave or its trips is then shown while the installation is not answering."
 msgstr ""
 
-#: includes/settings.php:113
+#: includes/settings.php:139
 msgid "A note when a page is drawn from the copy"
 msgstr ""
 
-#: includes/settings.php:117
+#: includes/settings.php:143
 msgid "Say on the page, in one small line, when the SilexGIS installation is not answering and the trips are shown from the site's copy, and how old the copy is."
 msgstr ""
 
-#: includes/settings.php:122
+#: includes/settings.php:148
 msgid "Where the code is"
 msgstr ""
 
-#: includes/settings.php:123
+#: includes/settings.php:149
 msgid "Left empty, a field means the copy the plugin ships, which is updated with the plugin. A directory named instead is a path from the root of the site, begins and ends with “/” and contains no spaces; it is read from the disk under the WordPress directory, so it serves only a WordPress installed at the root of its host. A value that does not look like that is refused, and the one before it stays. So is a path where the code is not on the server: the files go there first, then the path is changed."
 msgstr ""
 
-#: includes/settings.php:126
+#: includes/settings.php:152
 msgid "Components directory"
 msgstr ""
 
-#: includes/settings.php:128
+#: includes/settings.php:154
 msgid "The component, with css/, js/ and pages/ (the pages' configuration files). Empty: the plugin's own, with the pages' files under the uploads directory."
 msgstr ""
 
-#: includes/settings.php:132
+#: includes/settings.php:158
 msgid "CaveView directory"
 msgstr ""
 
 #. translators: %s: the version of the viewer build the plugin ships
-#: includes/settings.php:135
+#: includes/settings.php:161
 #, php-format
 msgid "A build of the CaveView.js fork the component is written against. Empty: the build the plugin ships, %s."
 msgstr ""
 
 #. translators: %s: the refused value
-#: includes/settings.php:172
+#: includes/settings.php:198
 #, php-format
 msgid "The path “%s” was refused: it must begin and end with “/”, with no spaces and no “..”. The previous value was kept."
 msgstr ""
 
 #. translators: 1: the refused value, 2: the file that was looked for
-#: includes/settings.php:184
+#: includes/settings.php:210
 #, php-format
 msgid "The path “%1$s” was refused: %2$s is not on the server, so the pages with a model would be left without their code. Put the files there first. The previous value was kept."
 msgstr ""
 
 #. translators: 1: the refused value, 2: the smallest value accepted, 3: the largest
-#: includes/settings.php:207
+#: includes/settings.php:233
 #, php-format
 msgid "The size “%1$s” was refused: it must be a number between %2$s and %3$s. The previous value was kept."
 msgstr ""
 
 #. translators: %s: the directory of the copy the plugin ships
-#: includes/settings.php:228
+#: includes/settings.php:254
 #, php-format
 msgid "The plugin's own copy, %s."
 msgstr ""
 
 #. translators: %s: a file path
-#: includes/settings.php:238
+#: includes/settings.php:264
 #, php-format
 msgid "%s is on the server."
 msgstr ""
 
 #. translators: %s: a file path
-#: includes/settings.php:244
+#: includes/settings.php:270
 #, php-format
 msgid "%s is not on the server: the pages with a model will stay empty until the code is put there or the path is corrected."
 msgstr ""
 
-#: includes/settings.php:256
+#: includes/settings.php:282
 msgid "A page reads the finished trips from a file the site writes by itself from the SilexGIS installation every five minutes: a change made on the installation reaches the page within that time at most. When the installation does not answer, the file stays as it was and the page is shown from it."
 msgstr ""
 
-#: includes/settings.php:258
+#: includes/settings.php:284
 msgid "The site keeps no copy at the moment: the pages read the installation as they are asked."
 msgstr ""
 
-#: includes/settings.php:263
+#: includes/settings.php:289
 msgid "There are no links to published trips yet, so there is no copy either."
 msgstr ""
 
-#: includes/settings.php:266
+#: includes/settings.php:292
 msgid "Cave (group of links)"
 msgstr ""
 
-#: includes/settings.php:267
+#: includes/settings.php:293
 msgid "Last try"
 msgstr ""
 
-#: includes/settings.php:267
+#: includes/settings.php:293
 msgid "Last written"
 msgstr ""
 
-#: includes/settings.php:268
+#: includes/settings.php:294
 msgid "Trips"
 msgstr ""
 
-#: includes/settings.php:271
+#: includes/settings.php:297
 msgid "never"
 msgstr ""
 
 #. translators: %s: what went wrong, e.g. "unreachable" or "HTTP 503"
-#: includes/settings.php:275
+#: includes/settings.php:301
 #, php-format
 msgid "failed: %s"
 msgstr ""
 
-#: includes/settings.php:279
+#: includes/settings.php:305
 msgid "not written"
 msgstr ""
 
-#: includes/settings.php:279
+#: includes/settings.php:305
 msgid "written, with no survey file"
 msgstr ""
 
-#: includes/settings.php:281
+#: includes/settings.php:307
 msgid "survey fetched at the last writing"
 msgstr ""
 
-#: includes/settings.php:283
+#: includes/settings.php:309
 msgid "the survey could not be fetched at the last writing"
 msgstr ""
 
-#: includes/settings.php:299
+#: includes/settings.php:325
 msgid "The plugin puts a cave's 3D model on a page, with its places, its photographs and its published trips. It loads the model's scripts and styles only on the pages that carry a model, and hands each page its configuration."
 msgstr ""
 
 #. translators: 1: copies written, 2: copies asked for
-#: includes/settings.php:306
+#: includes/settings.php:332
 #, php-format
 msgid "The copy of the trips: %1$s of %2$s written just now."
 msgstr ""
 
-#: includes/settings.php:323
+#: includes/settings.php:349
 msgid "Write the copy of the trips now"
 msgstr ""
 
-#: includes/settings.php:329
+#: includes/settings.php:355
 msgid "The other screens"
 msgstr ""
 
-#: includes/settings.php:333
+#: includes/settings.php:359
 msgid "the table of names that turns the names of places in the text into links to the model."
 msgstr ""
 
-#: includes/settings.php:336 includes/trips-proxy.php:1096 includes/trips-proxy.php:1379
+#: includes/settings.php:362 includes/trips-proxy.php:1096 includes/trips-proxy.php:1379
 msgid "Published trips (SilexGIS)"
 msgstr ""
 
-#: includes/settings.php:337
+#: includes/settings.php:363
 msgid "the installation's address and the published trips' links, kept on the server and never in the page."
 msgstr ""
 
-#: includes/settings.php:341
+#: includes/settings.php:367
 msgid "How a page gets a model"
 msgstr ""
 
-#: includes/settings.php:343
+#: includes/settings.php:369
 msgid "The page's content carries the [silexgis_cave] shortcode, which puts the model's container on the page (with the attributes id, places, places_id, height, width, class, config; a caption is written between [silexgis_cave] and [/silexgis_cave])."
 msgstr ""
 
-#: includes/settings.php:344
+#: includes/settings.php:370
 msgid "The model's configuration — the cave, the places, the photographs, the trips — comes from one of three places, in this order: the file named by the shortcode's config=\"...\" attribute; the “3D model (SilexCaveEmbed)” box on the page, holding the configuration as JSON; a file pages/<slug>.js, named after the page's address, in the pages' directory (see “Where the code is”)."
 msgstr ""
 
-#: includes/settings.php:345
+#: includes/settings.php:371
 msgid "The plugin loads the styles and scripts itself, at the foot of the page; the content must hold no script or link tag."
 msgstr ""
 
-#: includes/settings.php:357
+#: includes/settings.php:383
 msgid "the name may hold only small letters without diacritics, digits, “-” and “_”, must begin with a letter or a digit, and may be 40 characters long at most."
 msgstr ""
 
-#: includes/settings.php:359
+#: includes/settings.php:385
 msgid "this server's PHP cannot read zip archives (its zip extension is missing); the host can switch it on."
 msgstr ""
 
-#: includes/settings.php:361
+#: includes/settings.php:387
 msgid "the file is not a zip archive that can be read."
 msgstr ""
 
-#: includes/settings.php:363
+#: includes/settings.php:389
 msgid "the archive holds a file a data set may not hold: a path that leads out of the set or is more than two folders deep, or a kind of file other than JSON, a survey (.lox, .3d, .plt) or a picture (.jpg, .png, .webp)."
 msgstr ""
 
 #. translators: %s: a size, e.g. "200 MB"
-#: includes/settings.php:366
+#: includes/settings.php:392
 #, php-format
 msgid "the archive unpacks to more than %s."
 msgstr ""
 
-#: includes/settings.php:368
+#: includes/settings.php:394
 msgid "the archive has no cave.json of a data set's form at its root."
 msgstr ""
 
 #. translators: %s: a size, e.g. "8 MB"
-#: includes/settings.php:371
+#: includes/settings.php:397
 #, php-format
 msgid "no archive arrived: none was chosen, or it is larger than this server accepts (%s)."
 msgstr ""
 
-#: includes/settings.php:373
+#: includes/settings.php:399
 msgid "the data set could not be written on the server; the set of that name, if there was one, is as it was."
 msgstr ""
 
-#: includes/settings.php:382
+#: includes/settings.php:408
 msgid "Data sets"
 msgstr ""
 
 #. translators: 1: how a page names a data set in its configuration, 2: the files a data set holds
-#: includes/settings.php:387
+#: includes/settings.php:413
 #, php-format
 msgid "A data set is a cave and its trips as plain files — %2$s — which a page draws with no installation behind it, named in its configuration as %1$s. The site's copy of each installation's cave is one, under the name of its group of links; others are imported here, from a zip archive of such a directory. An imported set comes over the site's copy of the same name. A SilexGIS installation will later be able to export such an archive for a cave and its published trips."
 msgstr ""
 
 #. translators: 1: the data set's name, 2: how many files it holds
-#: includes/settings.php:399
+#: includes/settings.php:425
 #, php-format
 msgid "The data set “%1$s” was imported: %2$d file."
 msgid_plural "The data set “%1$s” was imported: %2$d files."
@@ -515,166 +529,166 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: the data set's name
-#: includes/settings.php:403
+#: includes/settings.php:429
 #, php-format
 msgid "The data set “%s” was deleted."
 msgstr ""
 
 #. translators: %s: the data set's name
-#: includes/settings.php:407
+#: includes/settings.php:433
 #, php-format
 msgid "The data set “%s” could not be deleted."
 msgstr ""
 
 #. translators: %s: why the archive was refused
-#: includes/settings.php:411
+#: includes/settings.php:437
 #, php-format
 msgid "Nothing was imported, and nothing was changed: %s"
 msgstr ""
 
-#: includes/settings.php:418
+#: includes/settings.php:444
 msgid "No data set has been imported."
 msgstr ""
 
-#: includes/settings.php:422 includes/settings.php:465
+#: includes/settings.php:448 includes/settings.php:491
 msgid "Name"
 msgstr ""
 
-#: includes/settings.php:423
+#: includes/settings.php:449
 msgid "Files"
 msgstr ""
 
-#: includes/settings.php:424
+#: includes/settings.php:450
 msgid "Imported"
 msgstr ""
 
 #. translators: %s: the data set's name
-#: includes/settings.php:448
+#: includes/settings.php:474
 #, php-format
 msgid "Delete the data set “%s”? Pages that name it will have no cave."
 msgstr ""
 
-#: includes/settings.php:449
+#: includes/settings.php:475
 msgid "Delete"
 msgstr ""
 
-#: includes/settings.php:461
+#: includes/settings.php:487
 msgid "Archive (.zip)"
 msgstr ""
 
 #. translators: 1: the largest archive this server accepts, 2: the largest a set may unpack to
-#: includes/settings.php:472
+#: includes/settings.php:498
 #, php-format
 msgid "Small letters without diacritics, digits, “-” and “_”, at most 40 characters: the name pages use. An archive with the name of a set already here replaces it whole. This server accepts archives of up to %1$s, unpacking to %2$s at most."
 msgstr ""
 
-#: includes/settings.php:478
+#: includes/settings.php:504
 msgid "Import the archive"
 msgstr ""
 
-#: includes/settings.php:496 includes/settings.php:514 includes/trips-bundle.php:431
+#: includes/settings.php:522 includes/settings.php:540 includes/trips-bundle.php:431
 msgid "You are not allowed to do this."
 msgstr ""
 
-#: includes/shortcode.php:200 includes/shortcode.php:207
+#: includes/shortcode.php:209 includes/shortcode.php:216
 msgid "the configuration must be a JSON object: it begins with { and ends with }"
 msgstr ""
 
 #. translators: 1: the refused fields, 2: the fields that hold an address
-#: includes/shortcode.php:363
+#: includes/shortcode.php:372
 #, php-format
 msgid "these fields break the rule for addresses: %1$s. An address (%2$s) is a path on this site — it begins with a single “/” and contains no host or scheme (https://…), no “//”, no “\\” and no “..”; survey is a file name in surveyDirectory, language is a language code, and no key may be named __proto__"
 msgstr ""
 
-#: includes/shortcode.php:397
+#: includes/shortcode.php:406
 msgid "text after the end of the value"
 msgstr ""
 
 #. translators: 1: line number, 2: column number, 3: what was found there
-#: includes/shortcode.php:410
+#: includes/shortcode.php:419
 #, php-format
 msgid "line %1$d, column %2$d: %3$s"
 msgstr ""
 
-#: includes/shortcode.php:427
+#: includes/shortcode.php:436
 msgid "a comment — JSON allows no comments; delete it"
 msgstr ""
 
-#: includes/shortcode.php:430
+#: includes/shortcode.php:439
 msgid "single quotes — JSON needs double quotes (\")"
 msgstr ""
 
-#: includes/shortcode.php:433
+#: includes/shortcode.php:442
 msgid "an extra comma"
 msgstr ""
 
 #. translators: 1: what was expected, 2: what was found instead
-#: includes/shortcode.php:437
+#: includes/shortcode.php:446
 #, php-format
 msgid "%1$s, but here there is “%2$s”"
 msgstr ""
 
-#: includes/shortcode.php:448
+#: includes/shortcode.php:457
 msgid "a value was expected, but the text ended"
 msgstr ""
 
-#: includes/shortcode.php:469 includes/shortcode.php:479
+#: includes/shortcode.php:478 includes/shortcode.php:488
 msgid "a value was expected"
 msgstr ""
 
-#: includes/shortcode.php:489
+#: includes/shortcode.php:498
 msgid "a number written wrongly"
 msgstr ""
 
-#: includes/shortcode.php:507
+#: includes/shortcode.php:516
 msgid "an incomplete \\u sequence — it needs four hexadecimal digits"
 msgstr ""
 
-#: includes/shortcode.php:515
+#: includes/shortcode.php:524
 msgid "an unknown escape sequence after \\"
 msgstr ""
 
-#: includes/shortcode.php:524
+#: includes/shortcode.php:533
 msgid "a string left open at the end of the line — is the closing quote missing?"
 msgstr ""
 
-#: includes/shortcode.php:525
+#: includes/shortcode.php:534
 msgid "a control character inside a string"
 msgstr ""
 
-#: includes/shortcode.php:531
+#: includes/shortcode.php:540
 msgid "a string that is never closed"
 msgstr ""
 
-#: includes/shortcode.php:547
+#: includes/shortcode.php:556
 msgid "an extra comma before }"
 msgstr ""
 
-#: includes/shortcode.php:548
+#: includes/shortcode.php:557
 msgid "a property name, in double quotes, was expected"
 msgstr ""
 
-#: includes/shortcode.php:556
+#: includes/shortcode.php:565
 msgid "a “:” was expected after the property name"
 msgstr ""
 
-#: includes/shortcode.php:566
+#: includes/shortcode.php:575
 msgid "an object that is never closed — the } is missing"
 msgstr ""
 
-#: includes/shortcode.php:575
+#: includes/shortcode.php:584
 msgid "a “,” or a “}” was expected"
 msgstr ""
 
-#: includes/shortcode.php:592
+#: includes/shortcode.php:601
 msgid "an extra comma before ]"
 msgstr ""
 
-#: includes/shortcode.php:600
+#: includes/shortcode.php:609
 msgid "a list that is never closed — the ] is missing"
 msgstr ""
 
-#: includes/shortcode.php:609
+#: includes/shortcode.php:618
 msgid "a “,” or a “]” was expected"
 msgstr ""
 

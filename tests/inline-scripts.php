@@ -64,6 +64,7 @@ function wp_json_encode( $v, $flags = 0 ) { return json_encode( $v, $flags ); }
 function wp_parse_args( $args, $defaults = array() ) { return array_merge( $defaults, (array) $args ); }
 function is_singular() { return true; }
 function get_post() { return $GLOBALS['silex_post']; }
+function current_user_can() { return false; }
 function wp_enqueue_style() {}
 function wp_enqueue_script() {}
 function wp_add_inline_script( $handle, $code, $position = 'after' ) { $GLOBALS['silex_inline'][] = $code; }
@@ -85,7 +86,7 @@ function check( $name, $ok, $detail = '' ) {
 $main = file_get_contents( $plugin_dir . '/silexgis-caveview-3d.php' );
 define( 'SILEX_CE_FILE', $plugin_dir . '/silexgis-caveview-3d.php' );
 define( 'SILEX_CE_DIR', $plugin_dir );
-foreach ( array( 'SILEX_CE_VERSION', 'SILEX_CE_SLUG', 'SILEX_CE_CAVEVIEW_BUILD', 'SILEX_CE_SHORTCODE', 'SILEX_CE_REST_NAMESPACE', 'SILEX_CE_UPLOADS_DIR', 'SILEX_CE_META_KEY', 'SILEX_CE_OPTION_ASSETS_BASE', 'SILEX_CE_OPTION_CAVEVIEW_HOME',
+foreach ( array( 'SILEX_CE_VERSION', 'SILEX_CE_SLUG', 'SILEX_CE_CAVEVIEW_BUILD', 'SILEX_CE_LOCHVIEWER_BUILD', 'SILEX_CE_DEFAULT_VIEWER', 'SILEX_CE_OPTION_VIEWER', 'SILEX_CE_SHORTCODE', 'SILEX_CE_REST_NAMESPACE', 'SILEX_CE_UPLOADS_DIR', 'SILEX_CE_META_KEY', 'SILEX_CE_OPTION_ASSETS_BASE', 'SILEX_CE_OPTION_CAVEVIEW_HOME',
 	'SILEX_CE_OPTION_LABEL_SCALE', 'SILEX_CE_DEFAULT_LABEL_SCALE', 'SILEX_CE_OPTION_LANGUAGE', 'SILEX_CE_LANGUAGE_AUTO' ) as $constant ) {
 	preg_match( "/define\( '" . $constant . "', '([^']+)' \);/", $main, $m ) || exit( "no $constant in the plugin's main file\n" );
 	define( $constant, $m[1] );
@@ -97,6 +98,8 @@ foreach ( array( 'SILEX_CE_LABEL_SCALE_MIN', 'SILEX_CE_LABEL_SCALE_MAX' ) as $co
 }
 preg_match( "/define\( 'SILEX_CE_LANGUAGES', (array\( '[^;]*\)) \);/", $main, $m ) || exit( "no SILEX_CE_LANGUAGES in the plugin's main file\n" );
 define( 'SILEX_CE_LANGUAGES', eval( 'return ' . $m[1] . ';' ) );
+preg_match( "/define\( 'SILEX_CE_VIEWERS', (array\( '[^;]*\)) \);/", $main, $m ) || exit( "no SILEX_CE_VIEWERS in the plugin's main file\n" );
+define( 'SILEX_CE_VIEWERS', eval( 'return ' . $m[1] . ';' ) );
 require $plugin_dir . '/includes/shortcode.php';
 require $plugin_dir . '/includes/assets.php';
 

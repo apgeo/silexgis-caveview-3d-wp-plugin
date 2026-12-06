@@ -172,6 +172,17 @@ msgstr "Modele 3D"
 msgid "How the model looks"
 msgstr "Cum arată modelul"
 
+msgid "Viewer"
+msgstr "Vizualizator"
+
+msgid "The viewer that draws a page's model when neither the page's configuration (\"viewer\") nor its shortcode (viewer=\"…\") names one. CaveView draws everything the pages offer. LochViewer draws the model, its places, the links to them and the tour; a page with published trips, photographs at stations, the surveyors' comments drawn on the model, a terrain or a colouring LochViewer does not have is drawn with CaveView, and the page says why to the people who may edit it."
+msgstr "Vizualizatorul care desenează modelul unei pagini când nici configurația paginii („viewer”), nici shortcode-ul ei (viewer=\"…\") nu numesc altul. CaveView desenează tot ce oferă paginile. LochViewer desenează modelul, locurile lui, legăturile către ele și turul; o pagină cu excursii publicate, fotografii în stații, comentariile topografilor scrise pe model, un teren sau o colorare pe care LochViewer nu o are este desenată cu CaveView, iar pagina spune de ce celor care o pot edita."
+
+#. translators: 1: the CaveView build the plugin ships, 2: the LochViewer release it ships
+#, php-format
+msgid "The plugin ships CaveView %1$s and LochViewer %2$s. LochViewer is loaded only by a page drawn with it."
+msgstr "Pluginul aduce CaveView %1$s și LochViewer %2$s. LochViewer este încărcat doar de o pagină desenată cu el."
+
 msgid "Default language of the pages"
 msgstr "Limba implicită a paginilor"
 

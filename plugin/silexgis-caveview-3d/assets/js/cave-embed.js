@@ -164,7 +164,25 @@
 			// The small choice of language at the end of the row of switches.
 			language: 'Limba paginii',
 			// A page drawing its cave from a data set that could not be read.
-			noData: 'Datele peșterii nu au putut fi citite.'
+			noData: 'Datele peșterii nu au putut fi citite.',
+			// The survey file could not be fetched or read, and a browser that cannot draw a model.
+			unreadable: 'Fișierul topografiei nu a putut fi citit.',
+			noDrawing: 'Modelul 3D nu poate fi desenat în acest browser.',
+			// To the people who may edit the page, when it asked for LochViewer and is drawn with
+			// CaveView: `{why}` is the list below, of what in its configuration caused it.
+			lochFallback: 'Modelul este desenat cu CaveView, nu cu LochViewer: {why}. Doar cine poate edita pagina vede această notă.',
+			lochLacks: {
+				trips: 'LochViewer nu desenează încă excursiile publicate („trips”)',
+				pictures: 'LochViewer nu arată încă fotografiile din stații („pictures”)',
+				stationComments: 'LochViewer nu scrie comentariile topografilor pe model („stationComments”)',
+				terrainDirectory: 'LochViewer nu desenează un teren („terrainDirectory”)',
+				survey: 'LochViewer nu desenează mai multe fișiere ca un singur model („survey”)',
+				shadingMode: 'LochViewer nu are colorarea cerută („shadingMode”)',
+				view: 'LochViewer nu are vederea cerută („view”)',
+				tour: 'turul cere ceva ce LochViewer nu are („tour”)',
+				library: 'biblioteca LochViewer nu a putut fi încărcată pe acest site',
+				lochviewer: 'setările LochViewer ale paginii au fost refuzate („lochviewer”)'
+			}
 		}
 	};
 
@@ -182,7 +200,22 @@
 		pictureOne: '{n} photograph',
 		pictureMany: '{n} photographs',
 		language: 'Page language',
-		noData: 'The cave\'s data could not be read.'
+		noData: 'The cave\'s data could not be read.',
+		unreadable: 'The survey file could not be read.',
+		noDrawing: 'The 3D model cannot be drawn in this browser.',
+		lochFallback: 'This model is drawn with CaveView, not LochViewer: {why}. Only people who may edit this page see this note.',
+		lochLacks: {
+			trips: 'LochViewer does not draw published trips yet ("trips")',
+			pictures: 'LochViewer does not show photographs at stations yet ("pictures")',
+			stationComments: 'LochViewer does not write the surveyors\' comments on the model ("stationComments")',
+			terrainDirectory: 'LochViewer does not draw a terrain ("terrainDirectory")',
+			survey: 'LochViewer does not draw several files as one model ("survey")',
+			shadingMode: 'LochViewer has no such colouring ("shadingMode")',
+			view: 'LochViewer has no such view ("view")',
+			tour: 'the tour asks for something LochViewer does not have ("tour")',
+			library: 'the LochViewer library could not be loaded on this site',
+			lochviewer: 'the page\'s LochViewer settings were refused ("lochviewer")'
+		}
 	};
 
 	/** Where a reader's own choice of language is kept, for every model on the site. */
@@ -387,6 +420,142 @@
 		return Math.max(wanted, floor);
 	}
 
+	// ---- the second viewer ------------------------------------------------------------
+	//
+	// A page is drawn with CaveView (the SilexGIS fork the component was written against) or
+	// with LochViewer (the SilexGIS fork of dankez's CaveView.js, as a library mounted in a
+	// shadow root of its own). Everything the component does to a viewer goes through one of
+	// two seams made in create(), one per viewer; nothing outside them touches either.
+	//
+	// The names a configuration uses for views and colourings are CaveView's (`VIEW_PLAN`,
+	// `SHADING_DEPTH`), as names or as the numbers CaveView gives them, so a page moves from one
+	// viewer to the other without being rewritten. LochViewer names a level view by the way the
+	// camera faces, as CaveView does: `north` looks north.
+	var LOCH_VIEWS = {
+		VIEW_NONE: null, VIEW_PLAN: 'plan', VIEW_ELEVATION_N: 'north', VIEW_ELEVATION_S: 'south',
+		VIEW_ELEVATION_E: 'east', VIEW_ELEVATION_W: 'west'
+	};
+	var CAVEVIEW_VIEW_NUMBERS = { 0: 'VIEW_NONE', 1: 'VIEW_PLAN', 2: 'VIEW_ELEVATION_N', 3: 'VIEW_ELEVATION_S', 4: 'VIEW_ELEVATION_E', 5: 'VIEW_ELEVATION_W' };
+	var LOCH_SHADINGS = {
+		SHADING_HEIGHT: 'height', SHADING_LENGTH: 'length', SHADING_INCLINATION: 'inclination',
+		SHADING_SINGLE: 'single', SHADING_SURVEY: 'survey', SHADING_DEPTH: 'depth'
+	};
+	var CAVEVIEW_SHADING_NUMBERS = { 1: 'SHADING_HEIGHT', 2: 'SHADING_LENGTH', 3: 'SHADING_INCLINATION', 5: 'SHADING_SINGLE', 6: 'SHADING_SURVEY', 9: 'SHADING_DEPTH' };
+	// What a tour step may set on LochViewer: the layers it has a switch for, the view, the
+	// colouring and the slow turn. `stationComments: false` asks for what LochViewer already does.
+	var LOCH_LAYERS = ['stations', 'stationLabels', 'splays', 'walls', 'scraps', 'entrances', 'box'];
+	// CaveView's toolbar names, as LochViewer's strip names the same controls.
+	var LOCH_CONTROLS = {
+		stations: 'stations', stationLabels: 'stationLabels', splays: 'splays', walls: 'walls',
+		scraps: 'scraps', entrances: 'entrances', viewPlan: 'viewPlan', viewNorth: 'viewNorth',
+		viewEast: 'viewEast', viewSouth: 'viewSouth', viewWest: 'viewWest',
+		cameraPerspective: 'projection', cameraOrthographic: 'projection', shadingMode: 'shading',
+		fullscreen: 'fullscreen'
+	};
+
+	/** A CaveView view or colouring as its name, whether a page wrote the name or the number. */
+	function caveViewName(value, numbers) {
+		if (typeof value === 'number') return numbers[value] || null;
+		return typeof value === 'string' ? value : null;
+	}
+
+	/** The viewer a model asks for: its block's shortcode, then the page's configuration, then the site. */
+	function viewerAsked(cfg, host, site) {
+		var named = [host && host.getAttribute('data-viewer'), cfg.viewer, site && site.viewer];
+		for (var i = 0; i < named.length; i++) {
+			var v = String(named[i] || '').toLowerCase();
+			if (v === 'caveview' || v === 'lochviewer') return v;
+		}
+		return 'caveview';
+	}
+
+	/**
+	 * What in a configuration LochViewer does not draw yet, as the keys the editor is told: an
+	 * empty list where the page can be drawn with it. A page asking for LochViewer with any of
+	 * these is drawn with CaveView instead, which draws them all. Decided from the configuration
+	 * as the page gives it, and asked again once a data set has been read, since a set may bring
+	 * photographs of its own.
+	 */
+	function lochViewerLacks(cfg) {
+		var lacks = [];
+		if (cfg.trips) lacks.push('trips');
+		if (cfg.pictures && cfg.pictures.byStation && Object.keys(cfg.pictures.byStation).some(function (k) {
+			var held = cfg.pictures.byStation[k];
+			return held && held.length;
+		})) lacks.push('pictures');
+		if (cfg.stationComments === true) lacks.push('stationComments');
+		if (cfg.terrainDirectory) lacks.push('terrainDirectory');
+		if (Array.isArray(cfg.survey) && cfg.survey.length > 1) lacks.push('survey');
+		var shading = caveViewName(cfg.shadingMode, CAVEVIEW_SHADING_NUMBERS);
+		if (cfg.shadingMode !== undefined && cfg.shadingMode !== null && !LOCH_SHADINGS[shading]) lacks.push('shadingMode');
+		var view = caveViewName(cfg.view, CAVEVIEW_VIEW_NUMBERS);
+		if (cfg.view !== undefined && cfg.view !== null && !LOCH_VIEWS.hasOwnProperty(view)) lacks.push('view');
+		var steps = cfg.tour && cfg.tour.steps;
+		if (Array.isArray(steps) && steps.some(function (s) {
+			return s && s.view && Object.keys(s.view).some(function (k) { return !lochTourCanSet(k, s.view[k]); });
+		})) lacks.push('tour');
+		return lacks;
+	}
+
+	/** Whether a tour step's setting is one LochViewer can follow. */
+	function lochTourCanSet(key, value) {
+		if (key === 'view') return LOCH_VIEWS.hasOwnProperty(caveViewName(value, CAVEVIEW_VIEW_NUMBERS));
+		if (key === 'shadingMode') return Boolean(LOCH_SHADINGS[caveViewName(value, CAVEVIEW_SHADING_NUMBERS)]);
+		if (key === 'stationComments') return !value;
+		return key === 'autoRotate' || LOCH_LAYERS.indexOf(key) >= 0;
+	}
+
+	/**
+	 * The LochViewer library, imported once per page by its address, as the native module it is:
+	 * a promise of the module, rejected where it cannot be had. Only a page drawn with LochViewer
+	 * asks for it, so the others never load a byte of it.
+	 */
+	var lochViewerModule = null;
+	function loadLochViewer(address) {
+		if (!lochViewerModule) {
+			lochViewerModule = new Promise(function (resolve) {
+				if (!address) throw new Error('this site names no LochViewer library');
+				// Absolute, so that it resolves the same wherever this file was loaded from.
+				resolve(import(new window.URL(address, window.location.href).href));
+			}).then(function (lib) {
+				if (!lib || typeof lib.mount !== 'function') throw new Error('the LochViewer library has no mount()');
+				return lib;
+			});
+		}
+		return lochViewerModule;
+	}
+
+	/**
+	 * A colour as `#rrggbb`, or null where the browser reads none in it. A theme may write a
+	 * colour as 'black', '#102030' or 0x106f8d alike; LochViewer takes only the plain forms, and
+	 * this is the one every colour comes to.
+	 */
+	function colourHex(colour) {
+		try {
+			var text = typeof colour === 'number' ? '#' + ('000000' + colour.toString(16)).slice(-6) : String(colour);
+			var probe = document.createElement('canvas').getContext('2d');
+			probe.fillStyle = '#010203';
+			probe.fillStyle = text;
+			var hex = /^#[0-9a-f]{6}$/i.exec(probe.fillStyle);
+			// A colour the browser did not take leaves the probe's own, which no page writes.
+			return hex && (probe.fillStyle !== '#010203' || /^#?010203$/i.test(text)) ? hex[0].toLowerCase() : null;
+		} catch (e) {
+			return null;
+		}
+	}
+
+	/**
+	 * The look LochViewer is mounted with. A page's `lochviewer.theme` is LochViewer's own form
+	 * and is given as it stands; otherwise the background of the page's CaveView theme, where it
+	 * names one, with the dark or the light look to suit it, and the dark look where it names none.
+	 */
+	function lochTheme(cfg) {
+		if (cfg.lochviewer && cfg.lochviewer.theme) return cfg.lochviewer.theme;
+		var background = cfg.theme && cfg.theme.background;
+		var hex = background === undefined || background === null ? null : colourHex(background);
+		return hex ? { base: isDark(hex) ? 'dark' : 'light', colors: { background: hex } } : 'dark';
+	}
+
 	/**
 	 * The address of a data set's directory, ending in a slash, or null where the page names
 	 * none. `data.url` is the directory, or its `cave.json`; `data.group` is a name the site
@@ -478,60 +647,55 @@
 		host.dataset.silexEmbed = '1';
 		if (!REGISTRY.first) REGISTRY.first = cfg.container;
 		REGISTRY.byId[cfg.container] = null;   // replaced with the api once it exists
-		if (!window.CV2) throw new Error('SilexCaveEmbed: the CaveView bundle is not loaded');
 
-		// The viewer's own stylesheet, which is a dependency of the viewer rather than of
-		// the page, so the component brings it rather than leaving each host to remember.
-		//
-		// Without it `.cv-container` is not positioned and the toolbar, which places
-		// itself absolutely inside that container, lands outside the model entirely — and
-		// none of the toolbar's own styling applies either.
-		(function () {
-			var href = cfg.home + 'css/caveview.css';
-			if (document.querySelector('link[href="' + href + '"]')) return;
-			var link = document.createElement('link');
-			link.rel = 'stylesheet';
-			link.href = href;
-			(document.head || document.documentElement).appendChild(link);
-		})();
+		// Which viewer draws this model, and — where it asked for LochViewer and cannot have it
+		// — why not. The seam itself is made further down, once everything it calls exists.
+		var viewerWanted = viewerAsked(cfg, host, site);
+		var lochLacks = viewerWanted === 'lochviewer' ? lochViewerLacks(cfg) : [];
+		// The library's address is the site's to say (`SilexCaveEmbedSite.lochviewer`), never a
+		// page's: it is a script the page runs.
+		if (viewerWanted === 'lochviewer' && !lochLacks.length && !site.lochviewer) lochLacks.push('library');
+		if ((viewerWanted === 'caveview' || lochLacks.length) && !window.CV2) {
+			throw new Error('SilexCaveEmbed: the CaveView bundle is not loaded');
+		}
 
-		var viewerOptions = {
-			home: cfg.home,
-			surveyDirectory: cfg.surveyDirectory,
-			terrainDirectory: cfg.terrainDirectory,
-			view: window.CV2[cfg.view],
-			shadingMode: window.CV2[cfg.shadingMode],
-			language: cfg.language
-		};
-		var theme = themeOf(cfg);
-		if (theme) viewerOptions.theme = theme;
-		var viewer = new window.CV2.CaveViewer(cfg.container, viewerOptions);
-
-		// Several of the party at one station are one marker, and the viewer labels it
-		// with how many they are unless it is told what to say. Who they are is what a
-		// reader wants of it: their names, one under the other.
-		var markerNames = Object.assign({}, DEFAULTS.markers, cfg.markers || {});
-		if (markerNames.names !== false && typeof viewer.setLiveMarkerClusterLabel === 'function') {
-			viewer.setLiveMarkerClusterLabel(function (members) {
-				var names = (members || []).map(function (m) {
-					var label = Array.isArray(m.label) ? m.label[0] : m.label;
-					return label === undefined || label === null ? '' : String(label);
-				}).filter(function (name) { return name !== ''; });
-				// Nobody named: the viewer's own count stands.
-				if (!names.length) return null;
-				var most = Math.max(2, Number(markerNames.maxNames) || 10);
-				if (names.length > most) {
-					var kept = names.slice(0, most - 1);
-					kept.push('+' + (names.length - kept.length));
-					return kept;
-				}
-				return names;
+		/**
+		 * The viewer, once there is one: the seam for CaveView or for LochViewer (see the two
+		 * seams below). Calls made before it exists wait in `seamQueue` and are made on it, in
+		 * order, as soon as it does — for CaveView that is at once, as before; for LochViewer,
+		 * once its library is loaded (and the page's data set read).
+		 */
+		var seam = null;
+		var seamQueue = [];
+		function withSeam(fn) {
+			if (seam) return fn(seam);
+			seamQueue.push(fn);
+			return undefined;
+		}
+		function useSeam(s) {
+			seam = s;
+			var queued = seamQueue;
+			seamQueue = [];
+			queued.forEach(function (fn) {
+				try { fn(s); } catch (e) { console.warn('SilexCaveEmbed: a call held for the viewer failed:', e); }
+			});
+		}
+		// What is done each time a model has landed, in the order it was asked for, whichever
+		// viewer it landed in.
+		var modelHandlers = [];
+		function onModel(fn) { modelHandlers.push(fn); }
+		function modelIn() {
+			modelHandlers.forEach(function (fn) {
+				try { fn(); } catch (e) { console.warn('SilexCaveEmbed: a step after the model landed failed:', e); }
 			});
 		}
 
-		var ui = new window.CV2.CaveViewUI(viewer);
+		/** Asks the viewer for the survey: the page's own, or the one its data set names. */
+		function loadSurvey() {
+			withSeam(function (s) { s.load(cfg.survey); });
+		}
 		// From a data set the survey's name is in the set, and is asked for once it is read.
-		if (!surveyFromData) ui.loadCaveList([cfg.survey]);
+		if (!surveyFromData) loadSurvey();
 
 		/**
 		 * Whether a survey is in the viewer yet, and a way to tell the reader when it
@@ -552,7 +716,7 @@
 		var readyResolve = null;
 		var ready = new Promise(function (resolve) { readyResolve = resolve; });
 
-		viewer.addEventListener('newCave', function () {
+		onModel(function () {
 			loaded = true;
 			say(null);
 			if (readyResolve) { readyResolve(api); readyResolve = null; }
@@ -602,25 +766,9 @@
 		 * wins over the config, and one press of that button by anybody would otherwise
 		 * decide what every later visitor sees.
 		 */
-		viewer.addEventListener('newCave', function () {
-			function apply() {
-				try {
-					setView(window.CV2[cfg.view]);
-					if (cfg.stationComments !== false) viewer.stationComments = true;
-					if (cfg.scraps !== false) viewer.scraps = true;
-				} catch (err) {
-					console.warn('SilexCaveEmbed: opening view not applied:', err);
-				}
-			}
-
-			apply();
+		onModel(function () {
+			seam.opening();
 			startRotating();
-			// Again, once. `scraps` is refused at this moment — it needs geometry the
-			// viewer is still building as it announces the survey — and silently stays
-			// off, where `stationComments` and the viewpoint take straight away. Asking
-			// a second time a moment later is what makes the walls appear; the rest is
-			// idempotent, so re-applying costs nothing.
-			window.setTimeout(apply, 700);
 		});
 
 		// ---- the viewer's own controls, over the model --------------------------
@@ -692,9 +840,6 @@
 			toolbarStrip.style.top = (host.offsetTop - tall) + 'px';
 		}
 		window.addEventListener('resize', placeToolbarStrip);
-		viewer.addEventListener('change', function (event) {
-			if (event && event.name === 'toolbarPlacement') placeToolbarStrip();
-		});
 
 		function stripForToolbar() {
 			if (!block || cfg.toolbar.strip === false) return null;
@@ -705,7 +850,8 @@
 			return toolbarStrip;
 		}
 
-		function buildToolbar() {
+		/** CaveView's toolbar, over the model or in the strip above it; LochViewer has its own strip inside its viewer. */
+		function buildToolbar(viewer) {
 			if (!cfg.toolbar || !window.CV2.CaveViewToolbar) return;
 			if (toolbar) { toolbar.dispose(); toolbar = null; }
 			try {
@@ -717,91 +863,19 @@
 				if (strip) options.strip = strip;
 				toolbar = new window.CV2.CaveViewToolbar(viewer, cfg.container, options);
 				placeToolbarStrip();
-				watchViewButtons();
 			} catch (err) {
 				console.warn('SilexCaveEmbed: toolbar not built:', err);
 			}
 		}
 
-		if (cfg.toolbar) {
-			// Built once a model is there, and rebuilt when the box changes width, because
-			// which controls fit is a property of the box rather than of the page.
-			// The bar takes its labels from the translation catalogue at the moment it is
-			// built, and the viewer fetches that catalogue asynchronously — so a bar built
-			// as soon as a model arrives is born with English labels in an otherwise
-			// Romanian interface, and nothing afterwards relabels it. The viewer does
-			// announce the catalogue, but on its own configuration object rather than on
-			// itself, so there is no event here to wait for. Asking for the same file is
-			// the honest way to wait: by the time this resolves the viewer has it too, and
-			// the second request is served from cache.
-			viewer.addEventListener('newCave', function () {
-				var ready = cfg.language && typeof window.fetch === 'function'
-					? window.fetch(cfg.home + 'lib/lang-' + cfg.language + '.json')
-						.catch(function () { /* no catalogue for this language; English it is */ })
-					: Promise.resolve();
-				ready.then(buildToolbar);
-			});
-		}
-
-		/* ---- which way the model is being looked at ------------------------------
-		 *
-		 * Tracked here rather than read back from the viewer, because the bundle's
-		 * getter answers VIEW_PLAN whatever the view actually is — measured: set the
-		 * east elevation, read it back, get 1. The setter works; only the getter lies.
-		 * So the property is wrapped: assignments (ours, the toolbar's, the tour's) are
-		 * recorded on the way through and the getter answers with what was last set.
-		 *
-		 * This is what lets a flight to a station put the view back afterwards. The
-		 * viewer swings the camera on its own while framing a section, and without
-		 * knowing what the reader was looking at there is nothing to restore.
-		 */
-		/* ---- which way the model is being looked at ------------------------------
-		 *
-		 * Kept here, because the viewer will not tell us. Its `view` getter answers
-		 * VIEW_PLAN whatever the view actually is, and so does getView() — measured by
-		 * setting each of the five views in turn and reading all five back as 1. The
-		 * property is also non-configurable, so it cannot be wrapped to listen in.
-		 *
-		 * So: every place in this file that changes the view goes through setView(),
-		 * and the only other thing that can change it — a reader pressing one of the
-		 * toolbar's view buttons — is watched directly. That is the whole set, which
-		 * is what makes the note reliable.
-		 *
-		 * It exists so a flight to a station can put the view back afterwards: the
-		 * viewer swings the camera on its own while framing a section, and without
-		 * knowing what the reader was looking at there is nothing to restore.
-		 */
-		var currentView = window.CV2[cfg.view];
-
+		/** Turns the model to a view, by CaveView's name for it (`VIEW_PLAN`) or its number. */
 		function setView(value) {
-			currentView = value;
-			try { viewer.view = value; }
-			catch (e) { console.warn('SilexCaveEmbed: view not set:', e); }
-		}
-
-		var VIEW_BUTTONS = {
-			viewPlan: 'VIEW_PLAN', viewNorth: 'VIEW_ELEVATION_N', viewEast: 'VIEW_ELEVATION_E',
-			viewSouth: 'VIEW_ELEVATION_S', viewWest: 'VIEW_ELEVATION_W'
-		};
-
-		function watchViewButtons() {
-			var bar = host.querySelector('.cv-toolbar');
-			if (!bar) return;
-			var names = toolbarButtons();
-			[].forEach.call(bar.children, function (button, i) {
-				var which = VIEW_BUTTONS[names[i]];
-				if (!which) return;
-				if (button.dataset.silexViewWatched) return;
-				button.dataset.silexViewWatched = '1';
-				button.addEventListener('click', function () {
-					currentView = window.CV2[which];
-				}, true);
+			withSeam(function (s) {
+				if (!s.setView(value)) console.warn('SilexCaveEmbed: view not set:', value);
 			});
 		}
 
 		var api = {
-			viewer: viewer,
-			ui: ui,
 			config: cfg,
 
 			/**
@@ -809,26 +883,13 @@
 			 *
 			 * A reference can name either a station or a named part of the survey, and
 			 * the two want different things: a station is flown to, marked and given its
-			 * popup; a survey section is framed, which draws the viewer's box around its
-			 * extent. Which one a reference is cannot be told by looking at it — the
-			 * dotted paths are the same shape — so a station is tried first and a
-			 * section only if the survey has no station by that name.
+			 * label; a survey section is framed. Which one a reference is cannot be told by
+			 * looking at it — the dotted paths are the same shape — so a station is tried
+			 * first and a section only if the survey has no station by that name (the
+			 * viewer's seam does that, each viewer in its own way).
 			 */
 			focus: function (ref, options) {
 				var opts = options || { highlight: true, popup: true };
-
-				// keepView asks the viewer to centre the station without turning the model.
-			// Added in the fork for this: focusStation() otherwise leaves the camera
-			// where it is and swings it round to face the new target, which is a turn by
-			// definition, so a reader who chose the north elevation arrived looking from
-			// somewhere else. Older bundles ignore the option.
-			if (opts && opts.keepView === undefined) opts.keepView = true;
-
-			function missing(err) {
-					return window.CV2 && typeof window.CV2.focusNamedNothing === 'function'
-						? window.CV2.focusNamedNothing(err)
-						: /^No (station|survey section)/.test((err && err.message) || '');
-				}
 
 				stopRotating();
 				if (!loaded) {
@@ -837,73 +898,13 @@
 					return Promise.resolve();
 				}
 
-				/**
-				 * Close the camera on what was just framed.
-				 *
-				 * Flying to a station leaves the camera at whatever distance it was
-				 * already at, so following a link from the text arrived at the right
-				 * place looking at the whole cave. Naming the section puts the viewer's
-				 * box round it, and `setPOI` is what actually moves in — the pair is
-				 * what the page this component replaces used, and the only route to a
-				 * zoom the viewer offers a host.
-				 */
-				function zoom(target) {
-					try {
-						// The first two components are the survey section the place is in:
-						// "p8.christmas_aven.25c" -> the aven's survey section.
-						var section = String(target).split('.').slice(0, 2).join('.');
-
-						/*
-						 * Naming the section is what closes the camera in, but it does so by
-						 * SELECTING that section — survey.selectSection() — which replaces
-						 * the station focusStation() had just selected. The reader then
-						 * arrives to a box round the whole meander and no mark on the place
-						 * they actually clicked.
-						 *
-						 * So the station is selected again afterwards. highlightStation()
-						 * only sets the highlight; it starts no camera move of its own, so
-						 * it cannot disturb the one now in flight. The popup is re-asserted
-						 * for the same reason — selecting the section closes it.
-						 */
-						if (section && cfg.frameSection !== false) {
-							viewer.sectionByName = section;
-							viewer.setPOI = true;
-						}
-
-						var ownLabel = cfg.placeLabel !== false;
-						if (viewer.highlightStation) {
-							// With our own label the viewer's popup is suppressed outright,
-							// rather than drawn and covered: it is rendered into the WebGL
-							// scene, so nothing on the page can hide or restyle it.
-							viewer.highlightStation(target, { popup: ownLabel ? false : !!(opts && opts.popup) });
-						} else {
-							viewer.highlight = target;   // older bundles: no popup control here
-						}
-						if (ownLabel) showPlaceLabel(target);
-					} catch (err) {
-						console.warn('SilexCaveEmbed: could not close in on "' + target + '":', err);
+				return seam.focus(ref, opts).then(function (found) {
+					if (found === 'station' && cfg.placeLabel !== false) showPlaceLabel(ref);
+					if (found === 'missing') {
+						console.warn('SilexCaveEmbed: the loaded survey has no station or ' +
+							'section named "' + ref + '"');
+						say(cfg.labels.notHere);
 					}
-				}
-
-				return viewer.focusStation(ref, opts).then(function () {
-					zoom(ref);
-				}, function (err) {
-					if (!missing(err)) {
-						// A superseded camera move rejects too and must stay quiet, but a real
-						// exception should at least be findable.
-						console.debug('SilexCaveEmbed: focus "' + ref + '" did not complete:', err);
-						return;
-					}                 // superseded by a later move
-					return viewer.focusSurvey(ref).then(function () {
-						// A section frames itself; the box is the viewer's own.
-						try { viewer.setPOI = true; } catch (e) { /* nothing to close on */ }
-					}, function (err2) {
-						if (missing(err2)) {
-							console.warn('SilexCaveEmbed: the loaded survey has no station or ' +
-								'section named "' + ref + '"');
-							say(cfg.labels.notHere);
-						}
-					});
 				});
 			},
 
@@ -927,6 +928,14 @@
 
 				var wanted = {};
 				var report = { placed: 0, unplaced: 0, absent: 0, pending: false, unresolved: [] };
+				var markers = seam.markers;
+				if (!markers) {
+					// A page with a party is drawn with CaveView; only a script of the page's own
+					// can ask this of a viewer that draws no markers.
+					console.warn('SilexCaveEmbed: ' + seam.name + ' draws no markers; the party is not shown');
+					report.unsupported = true;
+					return report;
+				}
 
 				(teams || []).forEach(function (t) {
 					// A member with no place is not a member drawn nowhere: it is one this
@@ -940,8 +949,7 @@
 						label: t.label, sublabel: t.sublabel, color: t.color,
 						payload: t.payload, duration: t.duration
 					};
-					var placed = viewer.moveLiveMarker(t.id, t.station, opts)
-						|| viewer.addLiveMarker(t.id, t.station, opts);
+					var placed = markers.place(t.id, t.station, opts);
 					if (placed && !placed.resolved) {
 						report.unplaced++;
 						report.unresolved.push({ id: t.id, station: t.station });
@@ -949,9 +957,7 @@
 						report.placed++;
 					}
 				});
-				viewer.getLiveMarkers().forEach(function (m) {
-					if (!wanted[m.id]) viewer.removeLiveMarker(m.id);
-				});
+				markers.keepOnly(wanted);
 
 				// One warning for the set rather than one per member: a survey that is the
 				// wrong one for this trip fails for everybody at once, and eight identical
@@ -989,18 +995,13 @@
 			// Not a listed place: fall back to the surveyors' own comment, then the
 			// bare station name, and measure the depth off the survey.
 			var name = ref.split('.').pop(), depth = null;
-			try {
-				var tree = viewer.getSurveyTree();
-				var node = tree.getByPathEx ? tree.getByPathEx(ref) : tree.getByPath(ref);
-				if (node) {
-					if (node.comment) name = String(node.comment).split(/\s+[-–—]\s+/)[0].trim() || name;
-					var entrance = (cfg.places || []).filter(function (p) { return p.depth === 0; })[0];
-					if (entrance && node.z !== undefined) {
-						var en = tree.getByPathEx ? tree.getByPathEx(entrance.station) : tree.getByPath(entrance.station);
-						if (en && en.z !== undefined) depth = Math.round(en.z - node.z);
-					}
-				}
-			} catch (e) {}
+			var node = stationAt(ref);
+			if (node) {
+				if (node.comment) name = String(node.comment).split(/\s+[-–—]\s+/)[0].trim() || name;
+				var entrance = (cfg.places || []).filter(function (p) { return p.depth === 0; })[0];
+				var en = entrance ? stationAt(entrance.station) : null;
+				if (en) depth = Math.round(en.z - node.z);
+			}
 			return { name: name, depth: depth };
 		}
 
@@ -1015,15 +1016,25 @@
 			if (listed && listed.depth !== undefined && listed.depth !== null && isFinite(Number(listed.depth))) {
 				return Number(listed.depth);
 			}
+			var entrance = (cfg.places || []).filter(function (p) { return p.depth === 0; })[0];
+			if (!entrance) return null;
+			var node = stationAt(ref), top = stationAt(entrance.station);
+			return node && top ? top.z - node.z : null;
+		}
+
+		/**
+		 * A station of the loaded survey — `{ x, y, z, comment }`, in the survey's own
+		 * coordinates — read leniently (a name written against a parent or a child survey
+		 * finds it), or null before the survey is in and for a name it lacks.
+		 */
+		function stationAt(ref) {
+			if (!seam || !loaded) return null;
 			try {
-				var entrance = (cfg.places || []).filter(function (p) { return p.depth === 0; })[0];
-				if (!entrance) return null;
-				var tree = viewer.getSurveyTree();
-				var find = function (path) { return tree.getByPathEx ? tree.getByPathEx(path) : tree.getByPath(path); };
-				var node = find(ref), top = find(entrance.station);
-				if (node && top && node.z !== undefined && top.z !== undefined) return top.z - node.z;
-			} catch (e) { /* no survey yet, or no such station */ }
-			return null;
+				var s = seam.station(ref);
+				return s && isFinite(s.x) && isFinite(s.y) && isFinite(s.z) ? s : null;
+			} catch (e) {
+				return null;   // no such station
+			}
 		}
 
 		function showPlaceLabel(ref) {
@@ -1048,7 +1059,9 @@
 		function stopRotating() {
 			rotateCancelled = true;
 			if (rotateTimer !== null) { window.clearTimeout(rotateTimer); rotateTimer = null; }
-			try { if (viewer.autoRotate) viewer.autoRotate = false; } catch (e) {}
+			if (seam) {
+				try { seam.stopTurning(); } catch (e) {}
+			}
 		}
 
 		/**
@@ -1073,20 +1086,14 @@
 			function attempt() {
 				rotateTimer = null;
 				if (rotateCancelled) return;          // the reader has already done something
+				var on = false;
 				try {
-					// By the viewer's own name for it. The rate used to be written to
-					// `autoRotateRate`, which no release of the viewer has: the assignment
-					// made a field nothing reads, raised no error and read back as written,
-					// and the model turned at the viewer's default whatever a page asked for.
-					if (typeof r.rate === 'number' && isFinite(r.rate)) viewer.autoRotateSpeed = r.rate;
-					viewer.autoRotate = true;
+					on = seam.turn(typeof r.rate === 'number' && isFinite(r.rate) ? r.rate : null);
 				} catch (e) {
 					console.warn('SilexCaveEmbed: could not start the slow turn:', e);
 					return;
 				}
 				tries++;
-				var on = false;
-				try { on = viewer.autoRotate === true; } catch (e) {}
 				if (!on && tries < 12) rotateTimer = window.setTimeout(attempt, 700);
 			}
 
@@ -1124,7 +1131,7 @@
 			if (!view) return;
 			Object.keys(view).forEach(function (k) {
 				if (k === 'view') { setView(view[k]); return; }
-				try { viewer[k] = view[k]; }
+				try { seam.set(k, view[k]); }
 				catch (e) { console.warn('SilexCaveEmbed: tour could not set ' + k, e); }
 			});
 		}
@@ -1143,7 +1150,10 @@
 				tourWasLooking = {};
 				['view', 'shadingMode', 'stations', 'stationLabels', 'stationComments',
 					'splays', 'walls', 'scraps', 'entrances', 'box', 'autoRotate'].forEach(function (k) {
-					try { tourWasLooking[k] = viewer[k]; } catch (e) {}
+					try {
+						var was = seam.get(k);
+						if (was !== undefined) tourWasLooking[k] = was;
+					} catch (e) {}
 				});
 				tourAt = from || 0;
 				step();
@@ -1212,12 +1222,8 @@
 		 * What a module that draws the party on a scanned sheet places a station by.
 		 */
 		api.stationXYZ = function (ref) {
-			try {
-				var tree = viewer.getSurveyTree();
-				var node = tree.getByPathEx ? tree.getByPathEx(ref) : tree.getByPath(ref);
-				if (node && isFinite(node.x) && isFinite(node.y) && isFinite(node.z)) return { x: Number(node.x), y: Number(node.y), z: Number(node.z) };
-			} catch (e) { /* no survey yet, or no such station */ }
-			return null;
+			var s = stationAt(ref);
+			return s ? { x: Number(s.x), y: Number(s.y), z: Number(s.z) } : null;
 		};
 
 		/** The box has changed shape; the renderer only re-reads it on a window resize. */
@@ -1228,11 +1234,13 @@
 		/** Run this when the embed is taken down. */
 		api.onDestroy = function (fn) { if (typeof fn === 'function') teardown.push(fn); };
 
-		/** Change the view and remember it, which plain assignment cannot do here. */
+		/** Turn the model to a view, by CaveView's name for it (`VIEW_PLAN`) or its number. */
 		api.setView = function (name) {
-			var value = typeof name === 'string' ? window.CV2[name] : name;
-			if (value === undefined) { console.warn('SilexCaveEmbed: unknown view ' + name); return false; }
-			setView(value);
+			if (!LOCH_VIEWS.hasOwnProperty(caveViewName(name, CAVEVIEW_VIEW_NUMBERS))) {
+				console.warn('SilexCaveEmbed: unknown view ' + name);
+				return false;
+			}
+			setView(name);
 			return true;
 		};
 
@@ -1241,14 +1249,9 @@
 			hidePlaceLabel();
 			api.tour.stop(true);
 			tourCaption(null);
-			try {
-				setView(window.CV2[cfg.view]);
-				if (cfg.shadingMode) viewer.shadingMode = window.CV2[cfg.shadingMode];
-				if (cfg.stationComments !== false) viewer.stationComments = true;
-				if (cfg.scraps !== false) viewer.scraps = true;
-				viewer.autoRotate = false;
-				viewer.setPOI = false;
-			} catch (e) { console.warn('SilexCaveEmbed: reset incomplete:', e); }
+			withSeam(function (s) {
+				try { s.reset(); } catch (e) { console.warn('SilexCaveEmbed: reset incomplete:', e); }
+			});
 			if (block) {
 				[].forEach.call(block.querySelectorAll('.cave_place_link.is_current'),
 					function (r) { r.classList.remove('is_current'); });
@@ -1262,10 +1265,14 @@
 			});
 			teardown = [];
 			stopRotating();
-			// Markers and trails outlive a survey by design, so they outlive this too
-			// unless they are taken off deliberately.
-			try { viewer.clearLiveMarkers(); } catch (e) {}
-			try { if (viewer.clearTrails) viewer.clearTrails(); } catch (e) {}
+			// The viewer, and with it what it drew: markers and trails outlive a survey by
+			// design, so they outlive this too unless they are taken off deliberately.
+			seamQueue = [];
+			if (seam) {
+				try { seam.destroy(); } catch (e) { console.warn('SilexCaveEmbed: dispose failed:', e); }
+				seam = null;
+			}
+			if (viewerNote) { viewerNote.remove(); viewerNote = null; }
 			var note = host.querySelector('.cave_embed_note');
 			if (note) note.remove();
 			document.removeEventListener('fullscreenchange', onFullscreenChange);
@@ -1274,8 +1281,6 @@
 			if (placeLabelEl) { placeLabelEl.remove(); placeLabelEl = null; }
 			try { api.tour.stop(true); } catch (e) {}
 			if (caption) { caption.remove(); caption = null; }
-			try { if (toolbar) { toolbar.dispose(); toolbar = null; } } catch (e) {}
-			try { ui.dispose(); } catch (e) { console.warn('SilexCaveEmbed: dispose failed:', e); }
 			if (block) {
 				var bar = block.querySelector('.cave_embed_switches');
 				if (bar) bar.remove();
@@ -1298,25 +1303,11 @@
 		// ---- photographs held for a station -------------------------------------
 		//
 		// The viewer shows them itself, over the model, for whichever station the
-		// pointer is resting on — and on a touch screen for whichever was tapped.
+		// pointer is resting on — and on a touch screen for whichever was tapped. Only
+		// CaveView does: a page with photographs at stations is drawn with it.
 		function holdStationMedia() {
 			if (!cfg.pictures || !cfg.pictures.byStation) return;
-			var media = new Map();
-			Object.keys(cfg.pictures.byStation).forEach(function (station) {
-				media.set(station, mediaFor(cfg.pictures.byStation[station], cfg.pictures));
-			});
-			viewer.setStationMedia(media);
-			// Assigned after a survey loads, never in the construction config: the
-			// viewer applies its stored "save as default" settings over the config, so
-			// one press of that button by anyone would otherwise pin this off for good.
-			viewer.addEventListener('newCave', function () { viewer.stationLabelOver = true; });
-
-			// A thumbnail was clicked: hand it to the page's lightbox if there is one,
-			// and tell the viewer we have dealt with it so it does not also pop its own.
-			viewer.addEventListener('mediaOpen', function (event) {
-				if (!window.SilexLightbox || !event.entry) return;
-				event.handled = window.SilexLightbox.open(event.entry.url, event.entry.caption);
-			});
+			withSeam(function (s) { if (s.media) s.media(cfg.pictures); });
 		}
 		if (!dataBase) holdStationMedia();
 
@@ -1529,7 +1520,10 @@
 		 * means the first measurement is of a size it is still on its way to.
 		 */
 		function relayout() {
-			var tell = function () { window.dispatchEvent(new Event('resize')); };
+			var tell = function () {
+				window.dispatchEvent(new Event('resize'));
+				if (seam) seam.resize();
+			};
 			window.requestAnimationFrame(tell);
 			window.setTimeout(tell, 320);
 		}
@@ -1909,10 +1903,44 @@
 			block.style.setProperty('--cave-embed-height', room + 'px');
 		}
 
+		/**
+		 * Whether something around the block makes `position: fixed` relative to itself rather
+		 * than to the window — a transform, a filter, a perspective, a containment, as themes
+		 * put on their page wrappers — so that the block fixed over the page would cover only
+		 * that wrapper.
+		 */
+		function fixedIsTrapped(node) {
+			for (var p = node.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+				var s = window.getComputedStyle(p);
+				if ((s.transform && s.transform !== 'none') || (s.perspective && s.perspective !== 'none')
+					|| (s.filter && s.filter !== 'none') || (s.backdropFilter && s.backdropFilter !== 'none')
+					|| /paint|layout|strict|content/.test(s.contain || '')
+					|| /transform|perspective|filter/.test(s.willChange || '')) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		// Where the block stood while it covers the window from under <body>.
+		var fsPlaceholder = null;
+
 		function fsApply(mode, pseudo) {
 			fsMode = mode;
 			fsPseudo = Boolean(mode) && Boolean(pseudo);
 			if (block) {
+				// Fixed over the page from inside a wrapper that traps it, the block would cover
+				// the wrapper and not the window: it is moved under <body> for as long, and put
+				// back where it stood after. Moving it keeps the drawing, which the viewer holds.
+				if (fsPseudo && !fsPlaceholder && fixedIsTrapped(block)) {
+					fsPlaceholder = document.createComment('silex-cave-embed');
+					block.parentNode.insertBefore(fsPlaceholder, block);
+					document.body.appendChild(block);
+				} else if (!fsPseudo && fsPlaceholder) {
+					if (fsPlaceholder.parentNode) fsPlaceholder.parentNode.insertBefore(block, fsPlaceholder);
+					fsPlaceholder.remove();
+					fsPlaceholder = null;
+				}
 				block.classList.toggle('cave_embed--fs', Boolean(mode));
 				block.classList.toggle('cave_embed--fs_model', mode === 'model');
 				block.classList.toggle('cave_embed--fs_all', mode === 'all');
@@ -1991,13 +2019,8 @@
 		 */
 		api.setLabelScale = function (scale) {
 			var n = Number(scale);
-			if (!(n > 0) || !('stationLabelScale' in viewer)) return false;
-			// The viewer multiplies whatever size it was built with, which is already the
-			// page's scale where the page gave one: asked for relative to the viewer's own.
-			var built = labelSizeFor(cfg.labelScale) || VIEWER_LABEL_PX;
-			var size = labelSizeFor(n) || VIEWER_LABEL_PX;
-			viewer.stationLabelScale = size / built;
-			return true;
+			if (!(n > 0) || !seam) return false;
+			return seam.labelScale(n);
 		};
 
 		/** Told the key of the view each time one is shown. */
@@ -2117,13 +2140,7 @@
 					reveal(spec.selection || null);
 					// data-view lets a link say how to look at the place as well as where
 					// it is — "see this in plan" — which the presentation page's links use.
-					if (spec.view) {
-						if (window.CV2[spec.view] !== undefined) {
-							setView(window.CV2[spec.view]);
-						} else {
-							console.warn('SilexCaveEmbed: unknown view "' + spec.view + '"');
-						}
-					}
+					if (spec.view) api.setView(spec.view);
 					api.followLink(spec);
 				});
 			});
@@ -2181,16 +2198,10 @@
 
 			var entries = [], depthIndex = [];
 
-			// Resolving a station path: the tree offers two lookups and only one of them
-			// copes with station names that themselves contain dots, so try that first.
+			// The survey's own stations, as the viewer reads a name: leniently.
 			var tree = null;
-			try { tree = viewer.getSurveyTree(); } catch (e) {}
-			function node(path) {
-				if (!tree) return null;
-				try { if (tree.getByPathEx) return tree.getByPathEx(path); } catch (e) {}
-				try { return tree.getByPath(path); } catch (e) {}
-				return null;
-			}
+			try { tree = seam && loaded ? seam.surveyTree() : null; } catch (e) {}
+			var node = stationAt;
 
 			// The entrance, so depths read the way the text writes them: metres below it.
 			var entranceZ;
@@ -2334,7 +2345,7 @@
 			if (dataGone) return null;
 			if (doc) adoptCave(doc);
 			if (surveyFromData) {
-				if (cfg.survey) ui.loadCaveList([cfg.survey]);
+				if (cfg.survey) loadSurvey();
 				else { standing = cfg.labels.noData; say(standing); }
 			}
 			holdStationMedia();
@@ -2344,6 +2355,602 @@
 		}) : Promise.resolve(null);
 		/** Settled once the data set, where there is one, has been read and taken in. */
 		api.dataReady = dataReady;
+
+		/* ---- the viewer seam --------------------------------------------------------
+		 *
+		 * Everything the component asks of a viewer is asked of one of the two objects made
+		 * here, and both answer the same calls:
+		 *
+		 *   name, kind          'CaveView' / 'caveview' or 'LochViewer' / 'lochviewer'
+		 *   viewer, ui          CaveView's own objects; null for LochViewer
+		 *   load(file)          the survey, a file under the page's surveyDirectory
+		 *   opening()           the view and layers a reader arrives at, once a model is in
+		 *   setView(v, animate) CaveView's view name or number; false for one this viewer lacks
+		 *   get(k), set(k, v)   what a tour sets and gives back: the view, the colouring
+		 *                       (`shadingMode`), the layers, the slow turn
+		 *   turn(rate)          starts the slow turn; true once it has taken
+		 *   stopTurning()
+		 *   focus(ref, opts)    resolves 'station', 'survey', 'missing', or 'quiet' for a move
+		 *                       a later one replaced
+		 *   station(ref)        { x, y, z, comment } or null, the name read leniently
+		 *   surveyTree()        what SilexCaveAutolink.fromSurvey walks for the surveyors' comments
+		 *   labelScale(n)       the size of the survey's writing while the model is up
+		 *   markers, trails, media   the party, its roads and the photographs at stations;
+		 *                       null where the viewer does not draw them
+		 *   reset(), resize(), destroy()
+		 *
+		 * A page that needs what LochViewer does not draw is given CaveView (see
+		 * lochViewerLacks), so the null members are never asked for in the ordinary course.
+		 */
+		var gone = false;
+		teardown.push(function () { gone = true; });
+
+		function caveViewSeam() {
+			// The viewer's own stylesheet, which is a dependency of the viewer rather than of
+			// the page, so the component brings it rather than leaving each host to remember.
+			//
+			// Without it `.cv-container` is not positioned and the toolbar, which places
+			// itself absolutely inside that container, lands outside the model entirely — and
+			// none of the toolbar's own styling applies either.
+			(function () {
+				var href = cfg.home + 'css/caveview.css';
+				if (document.querySelector('link[href="' + href + '"]')) return;
+				var link = document.createElement('link');
+				link.rel = 'stylesheet';
+				link.href = href;
+				(document.head || document.documentElement).appendChild(link);
+			})();
+
+			var viewerOptions = {
+				home: cfg.home,
+				surveyDirectory: cfg.surveyDirectory,
+				terrainDirectory: cfg.terrainDirectory,
+				view: window.CV2[cfg.view],
+				shadingMode: window.CV2[cfg.shadingMode],
+				language: cfg.language
+			};
+			var theme = themeOf(cfg);
+			if (theme) viewerOptions.theme = theme;
+			var viewer = new window.CV2.CaveViewer(cfg.container, viewerOptions);
+
+			// Several of the party at one station are one marker, and the viewer labels it
+			// with how many they are unless it is told what to say. Who they are is what a
+			// reader wants of it: their names, one under the other.
+			var markerNames = Object.assign({}, DEFAULTS.markers, cfg.markers || {});
+			if (markerNames.names !== false && typeof viewer.setLiveMarkerClusterLabel === 'function') {
+				viewer.setLiveMarkerClusterLabel(function (members) {
+					var names = (members || []).map(function (m) {
+						var label = Array.isArray(m.label) ? m.label[0] : m.label;
+						return label === undefined || label === null ? '' : String(label);
+					}).filter(function (name) { return name !== ''; });
+					// Nobody named: the viewer's own count stands.
+					if (!names.length) return null;
+					var most = Math.max(2, Number(markerNames.maxNames) || 10);
+					if (names.length > most) {
+						var kept = names.slice(0, most - 1);
+						kept.push('+' + (names.length - kept.length));
+						return kept;
+					}
+					return names;
+				});
+			}
+
+			var ui = new window.CV2.CaveViewUI(viewer);
+			viewer.addEventListener('newCave', modelIn);
+
+			viewer.addEventListener('change', function (event) {
+				if (event && event.name === 'toolbarPlacement') placeToolbarStrip();
+			});
+
+			if (cfg.toolbar) {
+				// Built once a model is there, and rebuilt when the box changes width, because
+				// which controls fit is a property of the box rather than of the page.
+				// The bar takes its labels from the translation catalogue at the moment it is
+				// built, and the viewer fetches that catalogue asynchronously — so a bar built
+				// as soon as a model arrives is born with English labels in an otherwise
+				// Romanian interface, and nothing afterwards relabels it. The viewer does
+				// announce the catalogue, but on its own configuration object rather than on
+				// itself, so there is no event here to wait for. Asking for the same file is
+				// the honest way to wait: by the time this resolves the viewer has it too, and
+				// the second request is served from cache.
+				viewer.addEventListener('newCave', function () {
+					var ready = cfg.language && typeof window.fetch === 'function'
+						? window.fetch(cfg.home + 'lib/lang-' + cfg.language + '.json')
+							.catch(function () { /* no catalogue for this language; English it is */ })
+						: Promise.resolve();
+					ready.then(function () { buildToolbar(viewer); });
+				});
+			}
+
+			// The view by CaveView's name for it or by its number. Set, never read back: the
+			// bundle's getter answers VIEW_PLAN whatever the view actually is.
+			function view(value) {
+				var n = typeof value === 'number' ? value : window.CV2[value];
+				if (typeof n !== 'number') return false;
+				viewer.view = n;
+				return true;
+			}
+
+			function missing(err) {
+				return window.CV2 && typeof window.CV2.focusNamedNothing === 'function'
+					? window.CV2.focusNamedNothing(err)
+					: /^No (station|survey section)/.test((err && err.message) || '');
+			}
+
+			/**
+			 * Close the camera on what was just framed.
+			 *
+			 * Flying to a station leaves the camera at whatever distance it was
+			 * already at, so following a link from the text arrived at the right
+			 * place looking at the whole cave. Naming the section puts the viewer's
+			 * box round it, and `setPOI` is what actually moves in — the pair is
+			 * what the page this component replaces used, and the only route to a
+			 * zoom the viewer offers a host.
+			 */
+			function zoom(target, opts) {
+				try {
+					// The first two components are the survey section the place is in:
+					// "p8.christmas_aven.25c" -> the aven's survey section.
+					var section = String(target).split('.').slice(0, 2).join('.');
+
+					/*
+					 * Naming the section is what closes the camera in, but it does so by
+					 * SELECTING that section — survey.selectSection() — which replaces
+					 * the station focusStation() had just selected. The reader then
+					 * arrives to a box round the whole meander and no mark on the place
+					 * they actually clicked.
+					 *
+					 * So the station is selected again afterwards. highlightStation()
+					 * only sets the highlight; it starts no camera move of its own, so
+					 * it cannot disturb the one now in flight. The popup is re-asserted
+					 * for the same reason — selecting the section closes it.
+					 */
+					if (section && cfg.frameSection !== false) {
+						viewer.sectionByName = section;
+						viewer.setPOI = true;
+					}
+
+					var ownLabel = cfg.placeLabel !== false;
+					if (viewer.highlightStation) {
+						// With our own label the viewer's popup is suppressed outright,
+						// rather than drawn and covered: it is rendered into the WebGL
+						// scene, so nothing on the page can hide or restyle it.
+						viewer.highlightStation(target, { popup: ownLabel ? false : !!(opts && opts.popup) });
+					} else {
+						viewer.highlight = target;   // older bundles: no popup control here
+					}
+				} catch (err) {
+					console.warn('SilexCaveEmbed: could not close in on "' + target + '":', err);
+				}
+			}
+
+			function opening() {
+				try {
+					view(cfg.view);
+					if (cfg.stationComments !== false) viewer.stationComments = true;
+					if (cfg.scraps !== false) viewer.scraps = true;
+				} catch (err) {
+					console.warn('SilexCaveEmbed: opening view not applied:', err);
+				}
+			}
+
+			return {
+				name: 'CaveView',
+				kind: 'caveview',
+				viewer: viewer,
+				ui: ui,
+				load: function (file) { ui.loadCaveList([file]); },
+				opening: function () {
+					opening();
+					// Again, once. `scraps` is refused at this moment — it needs geometry the
+					// viewer is still building as it announces the survey — and silently stays
+					// off, where `stationComments` and the viewpoint take straight away. Asking
+					// a second time a moment later is what makes the walls appear; the rest is
+					// idempotent, so re-applying costs nothing.
+					window.setTimeout(opening, 700);
+				},
+				setView: view,
+				get: function (k) { return viewer[k]; },
+				set: function (k, v) {
+					if (k === 'view') view(v);
+					else viewer[k] = v;
+				},
+				// The viewer refuses `autoRotate` while it is still building the survey's
+				// geometry, and says nothing: the flag stays false, and reads back honestly,
+				// which is what tells the caller to ask again. The speed goes by the viewer's
+				// own name for it; `autoRotateRate`, which the component once wrote, is a
+				// field no release of the viewer reads.
+				turn: function (rate) {
+					if (rate !== null) viewer.autoRotateSpeed = rate;
+					viewer.autoRotate = true;
+					return viewer.autoRotate === true;
+				},
+				stopTurning: function () {
+					if (viewer.autoRotate) viewer.autoRotate = false;
+				},
+				focus: function (ref, opts) {
+					// keepView asks the viewer to centre the station without turning the model.
+					// Added in the fork for this: focusStation() otherwise leaves the camera
+					// where it is and swings it round to face the new target, which is a turn by
+					// definition, so a reader who chose the north elevation arrived looking from
+					// somewhere else. Older bundles ignore the option.
+					if (opts && opts.keepView === undefined) opts.keepView = true;
+					return viewer.focusStation(ref, opts).then(function () {
+						zoom(ref, opts);
+						return 'station';
+					}, function (err) {
+						if (!missing(err)) {
+							// A superseded camera move rejects too and must stay quiet, but a real
+							// exception should at least be findable.
+							console.debug('SilexCaveEmbed: focus "' + ref + '" did not complete:', err);
+							return 'quiet';
+						}
+						return viewer.focusSurvey(ref).then(function () {
+							// A section frames itself; the box is the viewer's own.
+							try { viewer.setPOI = true; } catch (e) { /* nothing to close on */ }
+							return 'survey';
+						}, function (err2) {
+							return missing(err2) ? 'missing' : 'quiet';
+						});
+					});
+				},
+				// The tree offers two lookups and only one of them copes with station names that
+				// themselves contain dots, so that one is tried first.
+				station: function (ref) {
+					var tree = viewer.getSurveyTree();
+					var node = tree.getByPathEx ? tree.getByPathEx(ref) : tree.getByPath(ref);
+					return node ? { x: node.x, y: node.y, z: node.z, comment: node.comment } : null;
+				},
+				surveyTree: function () { return viewer.getSurveyTree(); },
+				labelScale: function (n) {
+					if (!('stationLabelScale' in viewer)) return false;
+					// The viewer multiplies whatever size it was built with, which is already the
+					// page's scale where the page gave one: asked for relative to the viewer's own.
+					var built = labelSizeFor(cfg.labelScale) || VIEWER_LABEL_PX;
+					var size = labelSizeFor(n) || VIEWER_LABEL_PX;
+					viewer.stationLabelScale = size / built;
+					return true;
+				},
+				markers: {
+					place: function (id, station, opts) {
+						return viewer.moveLiveMarker(id, station, opts) || viewer.addLiveMarker(id, station, opts);
+					},
+					keepOnly: function (wanted) {
+						viewer.getLiveMarkers().forEach(function (m) {
+							if (!wanted[m.id]) viewer.removeLiveMarker(m.id);
+						});
+					}
+				},
+				trails: typeof viewer.addTrail === 'function' ? {
+					add: function (id, refs, opts) { return viewer.addTrail(id, refs, opts); },
+					update: function (id, refs, opts) { return viewer.updateTrail(id, refs, opts); },
+					progress: function (id, fraction) { return viewer.setTrailProgress(id, fraction); },
+					remove: function (id) { return viewer.removeTrail(id); }
+				} : null,
+				media: function (pictures) {
+					var media = new Map();
+					Object.keys(pictures.byStation).forEach(function (station) {
+						media.set(station, mediaFor(pictures.byStation[station], pictures));
+					});
+					viewer.setStationMedia(media);
+					// Assigned after a survey loads, never in the construction config: the
+					// viewer applies its stored "save as default" settings over the config, so
+					// one press of that button by anyone would otherwise pin this off for good.
+					viewer.addEventListener('newCave', function () { viewer.stationLabelOver = true; });
+
+					// A thumbnail was clicked: hand it to the page's lightbox if there is one,
+					// and tell the viewer we have dealt with it so it does not also pop its own.
+					viewer.addEventListener('mediaOpen', function (event) {
+						if (!window.SilexLightbox || !event.entry) return;
+						event.handled = window.SilexLightbox.open(event.entry.url, event.entry.caption);
+					});
+				},
+				reset: function () {
+					view(cfg.view);
+					if (cfg.shadingMode) viewer.shadingMode = window.CV2[cfg.shadingMode];
+					if (cfg.stationComments !== false) viewer.stationComments = true;
+					if (cfg.scraps !== false) viewer.scraps = true;
+					viewer.autoRotate = false;
+					viewer.setPOI = false;
+				},
+				// The renderer re-reads its box on the window's resize event, which relayout() raises.
+				resize: function () {},
+				destroy: function () {
+					try { viewer.clearLiveMarkers(); } catch (e) {}
+					try { if (viewer.clearTrails) viewer.clearTrails(); } catch (e) {}
+					try { if (toolbar) { toolbar.dispose(); toolbar = null; } } catch (e) {}
+					ui.dispose();
+				}
+			};
+		}
+
+		/**
+		 * LochViewer, mounted in an element of its own inside the model's box: the library
+		 * draws into a shadow root on that element, where a theme's stylesheet does not reach,
+		 * and the component's own notes and labels stay over it in the box. The library never
+		 * fetches a model: the survey is fetched here and handed over as bytes.
+		 *
+		 * It is asked for nothing its `ready` does not list (getCapabilities), so a build that
+		 * lacks a group of calls leaves that part of the page quiet instead of failing.
+		 */
+		function lochViewerSeam(lib) {
+			var lv = cfg.lochviewer && typeof cfg.lochviewer === 'object' ? cfg.lochviewer : {};
+			var shading = LOCH_SHADINGS[caveViewName(cfg.shadingMode, CAVEVIEW_SHADING_NUMBERS)] || 'depth';
+			// The layers and colouring the page opens with; a page's `lochviewer.view` speaks last.
+			var startView = { shading: shading, scraps: cfg.scraps !== false };
+			var scale = Number(cfg.labelScale);
+			if (scale > 0 && scale !== 1) startView.stationLabelScale = scale;
+			if (lv.view && typeof lv.view === 'object') {
+				Object.keys(lv.view).forEach(function (k) { startView[k] = lv.view[k]; });
+			}
+			var options = {
+				chrome: cfg.toolbar ? 'compact' : 'none',
+				language: String(cfg.language || 'en').slice(0, 2).toLowerCase(),
+				theme: lochTheme(cfg),
+				view: startView,
+				// The block takes the screen, as it does for the trips' own buttons — with what
+				// it does where the browser refuses an element the screen — so the viewer's
+				// control asks the component. With no block around it, the viewer does it itself.
+				fullscreen: block ? 'host' : 'self',
+				toolbarPlacement: cfg.toolbar && cfg.toolbar.placement === 'bottom' ? 'bottom' : 'top'
+			};
+			if (cfg.toolbar && Array.isArray(cfg.toolbar.buttons)) {
+				var controls = [];
+				cfg.toolbar.buttons.forEach(function (b) {
+					var c = LOCH_CONTROLS[b];
+					if (c && controls.indexOf(c) < 0) controls.push(c);
+				});
+				options.compactControls = controls;
+			}
+			if (typeof lv.pixelRatioCap === 'number') options.pixelRatioCap = lv.pixelRatioCap;
+
+			var box = el('div', 'cave_embed_lochviewer', null);
+			host.insertBefore(box, host.firstChild);
+			host.classList.add('cave_embed_model--lochviewer');
+			var c;
+			try {
+				c = lib.mount(box, options);
+			} catch (e) {
+				box.remove();
+				host.classList.remove('cave_embed_model--lochviewer');
+				throw e;
+			}
+
+			function can(group) {
+				var info = c.getCapabilities();
+				return Boolean(info && info.capabilities && info.capabilities.indexOf(group) >= 0);
+			}
+
+			// What went wrong, said over the model in the page's words; the viewer shows none.
+			// A move a later one replaced, or one the reader interrupted, is nothing to say.
+			function failed(code) {
+				if (code === 'superseded' || code === 'cancelled' || code === 'destroyed') return;
+				var drawing = ['worker_failed', 'webgl_unavailable', 'context_lost', 'internal'].indexOf(code) >= 0;
+				console.warn('SilexCaveEmbed: LochViewer: ' + code);
+				standing = drawing ? cfg.labels.noDrawing : cfg.labels.unreadable;
+				say(standing);
+			}
+
+			c.on('loaded', modelIn);
+			c.on('error', function (e) { failed(e && e.code); });
+			c.on('fullscreen', function (e) {
+				if (e && e.requested) api.fullscreen(fsMode ? null : 'model');
+			});
+
+			var named = caveViewName(cfg.view, CAVEVIEW_VIEW_NUMBERS);   // the view last asked for, for a tour to give back
+
+			function view(value, animate) {
+				var key = caveViewName(value, CAVEVIEW_VIEW_NUMBERS);
+				if (!LOCH_VIEWS.hasOwnProperty(key)) return false;
+				named = key;
+				if (!can('views')) return true;
+				var moved = LOCH_VIEWS[key]
+					? c.setView(LOCH_VIEWS[key], { animate: animate !== false })
+					: c.resetView({ animate: animate !== false });
+				moved.catch(function () { /* replaced by a later move, or no model yet */ });
+				return true;
+			}
+
+			function setOptions(o) {
+				if (can('options')) c.setOptions(o);
+			}
+
+			return {
+				name: 'LochViewer',
+				kind: 'lochviewer',
+				viewer: null,
+				ui: null,
+				load: function (file) {
+					if (!file || typeof window.fetch !== 'function') return;
+					var name = String(file);
+					var address = (cfg.surveyDirectory || '') + name;
+					say(cfg.labels.loading);
+					window.fetch(address, { credentials: 'same-origin' }).then(function (r) {
+						if (!r.ok) throw new Error('HTTP ' + r.status);
+						return r.arrayBuffer();
+					}).then(function (bytes) {
+						if (gone) return null;
+						// The extension picks the reader. Its answer is the `loaded` or `error` event.
+						return c.open({ name: name.split('/').pop(), bytes: bytes }).catch(function () {});
+					}, function (err) {
+						console.warn('SilexCaveEmbed: the survey at ' + address + ' could not be fetched:', err);
+						failed('unreadable');
+					});
+				},
+				opening: function () { view(cfg.view, false); },
+				setView: view,
+				get: function (k) {
+					if (k === 'view') return named;
+					// LochViewer writes no comments on the model.
+					if (k === 'stationComments') return false;
+					if (!can('options')) return undefined;
+					var o = c.getOptions();
+					if (k === 'shadingMode') {
+						return Object.keys(LOCH_SHADINGS).filter(function (n) { return LOCH_SHADINGS[n] === o.shading; })[0];
+					}
+					return k === 'autoRotate' || LOCH_LAYERS.indexOf(k) >= 0 ? o[k] : undefined;
+				},
+				set: function (k, v) {
+					if (k === 'view') { view(v); return; }
+					if (k === 'shadingMode') {
+						var s = LOCH_SHADINGS[caveViewName(v, CAVEVIEW_SHADING_NUMBERS)];
+						if (s) setOptions({ shading: s });
+						return;
+					}
+					if (k === 'autoRotate' || LOCH_LAYERS.indexOf(k) >= 0) {
+						var o = {};
+						o[k] = Boolean(v);
+						setOptions(o);
+					}
+				},
+				turn: function (rate) {
+					// Nothing to ask of a build without options: it is not going to start.
+					if (!can('options')) return true;
+					var o = { autoRotate: true };
+					if (rate !== null) o.autoRotateSpeed = Math.max(-1, Math.min(1, rate));
+					c.setOptions(o);
+					return c.getOptions().autoRotate === true;
+				},
+				stopTurning: function () {
+					if (can('options') && c.getOptions().autoRotate) c.setOptions({ autoRotate: false });
+				},
+				focus: function (ref) {
+					if (!can('focus')) return Promise.resolve('missing');
+					// Closing in on the place is what a link to it is for; `frameSection: false`
+					// keeps the distance the reader was at.
+					var near = { mark: true, closeUp: cfg.frameSection !== false };
+					function quiet(err) {
+						var code = err && err.code;
+						if (code === 'not_found') return 'missing';
+						if (code !== 'superseded' && code !== 'cancelled') {
+							console.debug('SilexCaveEmbed: focus "' + ref + '" did not complete:', err);
+						}
+						return 'quiet';
+					}
+					function onStation() { return 'station'; }
+					function onSurvey() { return 'survey'; }
+					// A station by its exact name, then a section by its exact name, then the
+					// name read as a person writes it: against a parent or a child survey, or in
+					// Therion's spelling.
+					return c.focusStation(ref, near).then(onStation, function (err) {
+						if (!err || err.code !== 'not_found') return quiet(err);
+						return c.focusSurvey(ref).then(onSurvey, function (err2) {
+							if (!err2 || err2.code !== 'not_found') return quiet(err2);
+							var found = can('resolveRef') ? c.resolveRef(String(ref)) : null;
+							if (!found) return 'missing';
+							return found.kind === 'station'
+								? c.focusStation(found.ref, near).then(onStation, quiet)
+								: c.focusSurvey(found.ref).then(onSurvey, quiet);
+						});
+					});
+				},
+				station: function (ref) {
+					if (!can('stationList')) return null;
+					var s = c.getStation(ref);
+					if (!s && can('resolveRef')) {
+						var found = c.resolveRef(String(ref));
+						if (found && found.kind === 'station') s = c.getStation(found.ref);
+					}
+					return s ? { x: s.x, y: s.y, z: s.z, comment: s.comment || '' } : null;
+				},
+				surveyTree: function () {
+					if (!can('stationList')) return null;
+					var list = c.getStations();
+					return {
+						traverse: function (visit) {
+							list.forEach(function (s) {
+								visit({ comment: s.comment || '', z: s.z, getPath: function () { return s.ref; } });
+							});
+						}
+					};
+				},
+				labelScale: function (n) {
+					if (!can('options')) return false;
+					c.setOptions({ stationLabelScale: n });
+					return true;
+				},
+				markers: null,
+				trails: null,
+				media: null,
+				reset: function () {
+					view(cfg.view);
+					var back = {};
+					Object.keys(startView).forEach(function (k) { if (k !== 'stationLabelScale') back[k] = startView[k]; });
+					back.autoRotate = false;
+					setOptions(back);
+					if (can('mark')) c.clearMark();
+				},
+				resize: function () { c.resize(); },
+				destroy: function () {
+					c.destroy();
+					box.remove();
+					host.classList.remove('cave_embed_model--lochviewer');
+				}
+			};
+		}
+
+		/* ---- which viewer, then ------------------------------------------------------ */
+
+		var viewerNote = null;
+
+		/** Says why a model that asked for LochViewer is drawn with CaveView: in the console, and on the page to its editors. */
+		function tellFallback(lacks) {
+			console.info('SilexCaveEmbed: #' + cfg.container + ' is drawn with CaveView, not LochViewer: ' + lacks.join(', '));
+			if (!site.canEdit) return;
+			var texts = cfg.labels.lochLacks || {};
+			var why = lacks.map(function (k) { return texts[k] || k; }).join('; ');
+			viewerNote = el('div', 'cave_embed_viewer_note', null, String(cfg.labels.lochFallback || '{why}').replace('{why}', why));
+			viewerNote.setAttribute('role', 'note');
+			if (block && host.parentNode === block) block.insertBefore(viewerNote, creditEl && creditEl.parentNode === block ? creditEl : null);
+			else if (host.parentNode) host.parentNode.insertBefore(viewerNote, host.nextSibling);
+		}
+
+		function startCaveView(lacks) {
+			if (lacks && lacks.length) tellFallback(lacks);
+			if (!window.CV2) {
+				// Only a page outside WordPress can get here: the plugin loads CaveView on every
+				// page with a model, so that it is there for exactly this.
+				console.warn('SilexCaveEmbed: the CaveView bundle is not loaded');
+				standing = cfg.labels.noDrawing;
+				say(standing);
+				return;
+			}
+			useSeam(caveViewSeam());
+		}
+
+		if (viewerWanted === 'caveview' || lochLacks.length) {
+			startCaveView(lochLacks);
+		} else {
+			// The library is imported now; where the cave comes from a data set, the set is
+			// read first, since what it brings (photographs at stations) may need CaveView.
+			Promise.all([loadLochViewer(site.lochviewer), dataReady]).then(function (got) {
+				if (gone) return;
+				var late = lochViewerLacks(cfg);
+				if (late.length) { startCaveView(late); return; }
+				var made;
+				try {
+					made = lochViewerSeam(got[0]);
+				} catch (e) {
+					// The page's own LochViewer settings refused (a colour that is not one), or
+					// the library unable to start: CaveView, which needs neither.
+					console.warn('SilexCaveEmbed: LochViewer could not be mounted:', e);
+					startCaveView([e && e.code === 'invalid_argument' ? 'lochviewer' : 'library']);
+					return;
+				}
+				useSeam(made);
+			}, function (err) {
+				if (gone) return;
+				console.warn('SilexCaveEmbed: the LochViewer library could not be loaded:', err);
+				startCaveView(['library']);
+			});
+		}
+
+		Object.defineProperty(api, 'viewer', { get: function () { return seam ? seam.viewer : null; } });
+		Object.defineProperty(api, 'ui', { get: function () { return seam ? seam.ui : null; } });
+		/** 'caveview' or 'lochviewer' once the model has a viewer; null until then. */
+		Object.defineProperty(api, 'viewerKind', { get: function () { return seam ? seam.kind : null; } });
+		/** The party's roads, where the viewer draws them: add, update, progress, remove. Null where it does not. */
+		Object.defineProperty(api, 'trails', { get: function () { return seam ? seam.trails : null; } });
 
 		/* ---- the cave's trips, if this page has any ------------------------------
 		 *
@@ -2368,6 +2975,8 @@
 
 	window.SilexCaveEmbed = {
 		create: create,
+		/** What in a configuration LochViewer does not draw yet: the rule the component chooses a viewer by. */
+		lochViewerLacks: lochViewerLacks,
 		/** An embed by its container id, or the first one made. */
 		get: function (id) { return id ? REGISTRY.byId[id] : REGISTRY.byId[REGISTRY.first]; },
 		instances: REGISTRY.byId

@@ -50,7 +50,33 @@ add_action( 'admin_init', function () {
 		},
 	) );
 
+	register_setting( 'silex_ce', SILEX_CE_OPTION_VIEWER, array(
+		'type'              => 'string',
+		'default'           => SILEX_CE_DEFAULT_VIEWER,
+		// A viewer the plugin ships; anything else is the default.
+		'sanitize_callback' => function ( $value ) {
+			$value = (string) $value;
+			return array_key_exists( $value, SILEX_CE_VIEWERS ) ? $value : SILEX_CE_DEFAULT_VIEWER;
+		},
+	) );
+
 	add_settings_section( 'silex_ce_look', __( 'How the model looks', 'silexgis-caveview-3d' ), '__return_false', 'silexgis-caveview-3d' );
+
+	add_settings_field( SILEX_CE_OPTION_VIEWER, __( 'Viewer', 'silexgis-caveview-3d' ), function () {
+		$chosen = silex_ce_viewer_setting();
+		?>
+		<select name="<?php echo esc_attr( SILEX_CE_OPTION_VIEWER ); ?>" id="<?php echo esc_attr( SILEX_CE_OPTION_VIEWER ); ?>">
+			<?php foreach ( SILEX_CE_VIEWERS as $key => $name ) : ?>
+				<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $chosen, $key ); ?>><?php echo esc_html( $name ); ?></option>
+			<?php endforeach; ?>
+		</select>
+		<p class="description" style="max-width:52em"><?php esc_html_e( 'The viewer that draws a page\'s model when neither the page\'s configuration ("viewer") nor its shortcode (viewer="…") names one. CaveView draws everything the pages offer. LochViewer draws the model, its places, the links to them and the tour; a page with published trips, photographs at stations, the surveyors\' comments drawn on the model, a terrain or a colouring LochViewer does not have is drawn with CaveView, and the page says why to the people who may edit it.', 'silexgis-caveview-3d' ); ?></p>
+		<p class="description"><?php
+			/* translators: 1: the CaveView build the plugin ships, 2: the LochViewer release it ships */
+			echo esc_html( sprintf( __( 'The plugin ships CaveView %1$s and LochViewer %2$s. LochViewer is loaded only by a page drawn with it.', 'silexgis-caveview-3d' ), SILEX_CE_CAVEVIEW_BUILD, SILEX_CE_LOCHVIEWER_BUILD ) );
+		?></p>
+		<?php
+	}, 'silexgis-caveview-3d', 'silex_ce_look' );
 
 	add_settings_field( SILEX_CE_OPTION_LANGUAGE, __( 'Default language of the pages', 'silexgis-caveview-3d' ), function () {
 		$chosen = silex_ce_language_setting();

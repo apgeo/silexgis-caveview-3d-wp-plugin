@@ -32,7 +32,8 @@
  *
  * The component (assets/) and a build of the CaveView.js fork it is written against
  * (vendor/caveview/) ship inside the plugin; either can be replaced by a directory on the
- * site, named on Settings → 3D models.
+ * site, named on Settings → 3D models. A second viewer, the LochViewer library
+ * (vendor/dankez-caveview/), ships beside them and is loaded only by a page drawn with it.
  *
  * LANGUAGES
  *
@@ -60,6 +61,23 @@ define( 'SILEX_CE_SLUG', 'silexgis-caveview-3d' );
 
 /** The build of the CaveView.js fork shipped under vendor/caveview/. */
 define( 'SILEX_CE_CAVEVIEW_BUILD', '2.9.0-slx.25' );
+
+/**
+ * The release of the LochViewer library (the SilexGIS fork of dankez's CaveView.js) shipped under
+ * vendor/dankez-caveview/: the second viewer a page may choose. Its folder is the release's,
+ * copied whole, and is checked against vendor/dankez-caveview/<release>.SHA256SUMS.
+ */
+define( 'SILEX_CE_LOCHVIEWER_BUILD', '2.5.15-slx.4' );
+
+/**
+ * The viewers a page may be drawn with, by the name a configuration, a shortcode and the
+ * settings give them. CaveView is the default and draws everything the component offers;
+ * LochViewer draws the model, its places and the links to them, and a page that needs more
+ * than that is drawn with CaveView, saying why to the people who can edit it.
+ */
+define( 'SILEX_CE_VIEWERS', array( 'caveview' => 'CaveView', 'lochviewer' => 'LochViewer' ) );
+define( 'SILEX_CE_DEFAULT_VIEWER', 'caveview' );
+define( 'SILEX_CE_OPTION_VIEWER', 'silex_ce_viewer' );
 
 /** The shortcode that puts a model on a page; the journal's shortcodes carry it as their prefix. */
 define( 'SILEX_CE_SHORTCODE', 'silexgis_cave' );
