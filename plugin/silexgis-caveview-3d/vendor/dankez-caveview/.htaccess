@@ -1,0 +1,9 @@
+# The LochViewer library is imported by the page as a JavaScript module, and it starts its own
+# workers and loads its own fonts; a browser refuses a module or a worker served under any other
+# type, and an older server knows no type for .woff2. Apache and LiteSpeed read this file; on
+# another server the same three types are set in its own configuration.
+<IfModule mod_mime.c>
+	AddType text/javascript .js
+	AddType font/woff2 .woff2
+	AddType image/png .png
+</IfModule>
