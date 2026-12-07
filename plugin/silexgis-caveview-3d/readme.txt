@@ -4,7 +4,7 @@ Tags: cave, 3d, survey, caveview, speleology
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.2
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,13 @@ Nothing. The share links, the alias table, the settings and each page's configur
 site's own; a reinstall finds them where they were.
 
 == Changelog ==
+
+= 0.3.0 =
+* LochViewer 2.5.15-slx.8. Its strip has "Open the full viewer": the library's whole interface —
+  panels, station card, measuring tools — in a window of its own, at the view the reader had,
+  with the place they flew to marked. A page turns it off with `"lochviewer": { "fullInterface":
+  false }`. The station card there shows the survey file's coordinates, on public pages too.
+* LochViewer keeps the reader's view when the model's box changes size or its projection changes.
 
 = 0.2.2 =
 * NOTICE.md states that the plugin as released is distributed under version 3 of the GNU General

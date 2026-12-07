@@ -3,7 +3,7 @@
  * Plugin Name:       SilexGIS CaveView 3D
  * Plugin URI:        https://github.com/apgeo/silexgis-caveview-3d-wp-plugin
  * Description:       A cave's 3D survey model on a page — its places, photographs and the trips a SilexGIS installation publishes — driven by configuration.
- * Version:           0.2.2
+ * Version:           0.3.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            SilexGIS
@@ -54,7 +54,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SILEX_CE_VERSION', '0.2.2' );
+define( 'SILEX_CE_VERSION', '0.3.0' );
 define( 'SILEX_CE_FILE', __FILE__ );
 define( 'SILEX_CE_DIR', __DIR__ );
 define( 'SILEX_CE_SLUG', 'silexgis-caveview-3d' );
