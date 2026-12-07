@@ -59,6 +59,14 @@ export interface MountOptions {
      */
     fullscreen?: 'self' | 'host' | 'off';
     /**
+     * Whether the compact strip offers to open the viewer's whole interface in a window of its own.
+     * 'host': the strip shows the control (the strip chooses its place, or a host's `compactControls`
+     * list does), and pressing it raises only a `fullInterface` event: the host opens the window and
+     * mounts the viewer there with `chrome: 'full'`. The viewer itself never opens a window. 'off'
+     * (the default): no control. Never shown in the full interface itself, nor with `chrome: 'none'`.
+     */
+    fullInterface?: 'host' | 'off';
+    /**
      * Whether a click on a station also shows the viewer's own small station card. Default true for
      * 'full' and 'compact', false for 'none'.
      */
@@ -80,7 +88,7 @@ export type Theme = 'dark' | 'light' | {
      */
     colors?: Partial<Record<'background' | 'legs' | 'splays' | 'stations' | 'stationLabels' | 'scraps' | 'box', string>>;
 };
-export type CompactControl = 'stations' | 'stationLabels' | 'splays' | 'walls' | 'scraps' | 'entrances' | 'viewPlan' | 'viewNorth' | 'viewEast' | 'viewSouth' | 'viewWest' | 'projection' | 'shading' | 'fullscreen';
+export type CompactControl = 'stations' | 'stationLabels' | 'splays' | 'walls' | 'scraps' | 'entrances' | 'viewPlan' | 'viewNorth' | 'viewEast' | 'viewSouth' | 'viewWest' | 'projection' | 'shading' | 'fullscreen' | 'fullInterface';
 /** Level views are named by the way the camera faces: 'north' looks north. */
 export type ViewName = 'plan' | 'north' | 'east' | 'south' | 'west' | 'below' | 'iso';
 export type Shading = 'height' | 'single' | 'survey' | 'length' | 'inclination' | 'depth';
@@ -89,6 +97,7 @@ export interface ViewOptions {
     legs: boolean;
     splays: boolean;
     surfaceLegs: boolean;
+    /** The station squares. They only draw: a station is clicked, and reported, with them off too. */
     stations: boolean;
     stationLabels: boolean;
     entrances: boolean;
@@ -202,7 +211,7 @@ export interface Controller {
     setFullscreen(on: boolean): Promise<boolean>;
     /** Null with no model, and for a format with no hierarchy. The root is the file's, `ref` ''. */
     getSurveyTree(): SurveyNode | null;
-    /** Every named station. Empty with no model, and for a format without station names. */
+    /** The model's stations (see above). Empty with no model, and for a format without station names. */
     getStations(): readonly StationInfo[];
     /** The station with exactly this path, case and spaces as they are. */
     getStation(ref: StationRef): StationInfo | null;
@@ -401,7 +410,11 @@ export interface ControllerEvents {
     ready: ReadyInfo;
     loaded: LoadedInfo;
     error: ErrorInfo;
-    /** A station was clicked or tapped; never on a press alone, never at the end of a drag. */
+    /**
+     * A station was clicked or tapped; never on a press alone, never at the end of a drag. For a file
+     * whose `stationRefs` is true, only one of `getStations()`. Whether the station squares are shown
+     * (`stations`) does not matter.
+     */
     station: StationPick;
     /**
      * Which part of an open is under way: the bytes being read, the reader at work, the scene being
@@ -420,8 +433,8 @@ export interface ControllerEvents {
     };
     /**
      * A passage leg was clicked, where no station was near enough. Raised for a file whose
-     * `stationRefs` is true, when both its ends are named stations. `survey` is the survey it was
-     * measured in.
+     * `stationRefs` is true, for a leg CaveView.js also takes for a passage leg, when both its ends are
+     * stations of `getStations()`. `survey` is the survey it was measured in.
      */
     leg: {
         from: string;
@@ -432,7 +445,7 @@ export interface ControllerEvents {
         surveyPath: string[];
         pointer: Pointer;
     };
-    /** An entrance marker the file flags was clicked. `label` is what the marker says. */
+    /** An entrance marker the file flags was clicked, at a station of `getStations()`. `label` is what the marker says. */
     entrance: {
         ref: string;
         path: string[];
@@ -464,6 +477,12 @@ export interface ControllerEvents {
         on: boolean;
         requested?: boolean;
     };
+    /**
+     * The reader pressed the compact strip's "open the full viewer" control (`fullInterface: 'host'`).
+     * Carries what a viewer mounted with `chrome: 'full'` in the host's new window needs to continue
+     * from the same place; the host hands it the same model's bytes itself. Raises no `view`.
+     */
+    fullInterface: FullInterfaceRequest;
     liveMarker: {
         ids: string[];
         pointer: Pointer;
@@ -475,6 +494,21 @@ export interface ControllerEvents {
     };
 }
 export type Pointer = 'mouse' | 'touch' | 'pen';
+/**
+ * Where the reader is, for a viewer in another window to continue from. To resume: mount with
+ * `chrome: 'full'`, `open` the same bytes, then `setOptions(options)` and `markStation(mark)`, and
+ * once the model is drawn (`whenDrawn()`) `setCamera(camera)`.
+ */
+export interface FullInterfaceRequest {
+    /** What `getCamera()` answers; null with no model drawn. */
+    camera: CameraPose | null;
+    /** The station the host marked (`markStation`, `focusStation`), or null. */
+    mark: string | null;
+    /** What `getOptions()` answers. */
+    options: ViewOptions;
+    /** The colouring, the same as `options.shading`. */
+    shading: Shading;
+}
 export interface ReadyInfo {
     /** `API_VERSION`. */
     api: number;
@@ -501,7 +535,7 @@ export interface LoadedInfo {
     name: string;
     /** '.lox', '.3d', '.plt', '.ply', '.stl'. */
     format: string;
-    /** Named stations. */
+    /** The stations `getStations()` lists for this file; for a format without station names, the named points. */
     stations: number;
     /** Legs, splays included. */
     segments: number;

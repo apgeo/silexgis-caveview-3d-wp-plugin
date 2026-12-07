@@ -40,8 +40,8 @@ three.js (MIT, <https://github.com/mrdoob/three.js>).
 `plugin/silexgis-caveview-3d/vendor/dankez-caveview/<release>/` is the library folder of a release
 of the `modernized/component` branch of <https://github.com/apgeo/CaveView.js>, a fork of
 CaveView.js by DankeZ (LochViewer, <https://github.com/dankez/CaveView.js>), copied unchanged:
-`2.5.15-slx.5` is the tag `v2.5.15-slx.5`, commit `36077b07`, and
-`vendor/dankez-caveview/2.5.15-slx.5.SHA256SUMS` lists every file of it. The viewer is MIT; its
+`2.5.15-slx.8` is the tag `v2.5.15-slx.8`, commit `4bb727a0`, and
+`vendor/dankez-caveview/2.5.15-slx.8.SHA256SUMS` lists every file of it. The viewer is MIT; its
 text is `licenses/LICENSE-LochViewer.txt` in the folder. The folder also carries three fonts under
 their own licences, whose texts are beside it: Inter and JetBrains Mono (SIL Open Font License
 1.1) and a subset of Material Symbols (Apache License 2.0); they are separate files the viewer
