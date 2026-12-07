@@ -4,7 +4,7 @@ Tags: cave, 3d, survey, caveview, speleology
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,11 @@ Nothing. The share links, the alias table, the settings and each page's configur
 site's own; a reinstall finds them where they were.
 
 == Changelog ==
+
+= 0.2.2 =
+* NOTICE.md states that the plugin as released is distributed under version 3 of the GNU General
+  Public License: the LochViewer library contains code under the Apache License 2.0, which GPL
+  version 3 accepts and version 2 does not. The plugin's own files stay GPL-2.0-or-later.
 
 = 0.2.1 =
 * LochViewer 2.5.15-slx.5. It speaks Romanian: on a page in Romanian, or for a reader who chooses
