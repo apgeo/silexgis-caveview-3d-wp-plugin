@@ -348,7 +348,7 @@ def make_pot(plugin, entries):
     out = [
         "# The strings of Silex Cave Embed's admin screens, for translating into another language.",
         "# Written by tools/build-translations.py from the plugin's PHP; do not edit by hand.",
-        "# This file is distributed under the same licence as the plugin (GPL-3.0-or-later).",
+        "# This file is distributed under the same licence as the plugin (GPL-2.0-or-later).",
         'msgid ""',
         'msgstr ""',
         po_quote("Project-Id-Version: SilexGIS CaveView 3D %s\n" % plugin_version(plugin)),
