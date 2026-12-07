@@ -89,4 +89,7 @@ After editing `assets/js/cave-journal.js`, run `python3 tools/stamp-journal.py` 
 GPL-2.0-or-later (`LICENSE`). The CaveView.js build and the LochViewer library are MIT (the
 library's fonts are under their own licences, in its `licenses/`), and the SilexGIS trips fold
 (`assets/js/silexgis-trips.js`) is used under GPL-2.0-or-later, one of the two licences SilexGIS
-offers it under; see [NOTICE.md](NOTICE.md).
+offers it under. The LochViewer library compiles in one package under the Apache License 2.0,
+which is compatible with GPL version 3 but not version 2, so the plugin as released is distributed
+under GPL-3.0, the "or later" option of its licence; its own files stay GPL-2.0-or-later. See
+[NOTICE.md](NOTICE.md).

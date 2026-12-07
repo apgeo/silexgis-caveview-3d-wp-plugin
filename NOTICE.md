@@ -4,6 +4,12 @@ The plugin and the component are licensed under the GNU General Public License, 
 (at your option) any later version — see `LICENSE`. Four parts come from elsewhere; their
 licences are below.
 
+One of those parts, the LochViewer library, contains code under the Apache License 2.0, which is
+compatible with version 3 of the GNU General Public License but not with version 2. The plugin as
+released, with that library inside it, is therefore distributed under the terms of the GNU
+General Public License version 3, the "any later version" its licence allows. The plugin's own
+files are still licensed under version 2 or any later version on their own.
+
 ## CaveView.js (the SilexGIS fork) — MIT
 
 `plugin/silexgis-caveview-3d/vendor/caveview/<version>/` is a build of the `silexgis` branch of
@@ -48,7 +54,8 @@ of them that is compiled into the release, with its version, its licence and the
 is published with; the library's build writes it from the packages it actually compiled. All are
 MIT, ISC, CC0-1.0, Zlib or BSD-3-Clause, except `lerc` (inside geotiff), which is under the Apache
 License 2.0: it ships no licence text of its own, so the release carries it as
-`licenses/LICENSE-Apache-2.0.txt`.
+`licenses/LICENSE-Apache-2.0.txt`. Because of that package, the plugin as released is distributed
+under version 3 of the GNU General Public License (see the top of this file).
 
 ## The SilexGIS published-trip fold — AGPL-3.0-or-later OR GPL-2.0-or-later
 
