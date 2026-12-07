@@ -1,5 +1,5 @@
 # Romanian translation of SilexGIS CaveView 3D's admin screens.
-# This file is distributed under the same licence as the plugin (GPL-3.0-or-later).
+# This file is distributed under the same licence as the plugin (GPL-2.0-or-later).
 # After a change here, run work/tools/build-translations.py to compile it.
 msgid ""
 msgstr ""
