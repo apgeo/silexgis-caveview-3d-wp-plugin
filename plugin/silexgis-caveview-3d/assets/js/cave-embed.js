@@ -457,8 +457,12 @@
 		scraps: 'scraps', entrances: 'entrances', viewPlan: 'viewPlan', viewNorth: 'viewNorth',
 		viewEast: 'viewEast', viewSouth: 'viewSouth', viewWest: 'viewWest',
 		cameraPerspective: 'projection', cameraOrthographic: 'projection', shadingMode: 'shading',
-		fullscreen: 'fullscreen'
+		fullscreen: 'fullscreen', fullInterface: 'fullInterface'
 	};
+
+	/** What the model's page and the full viewer's window say to each other, by these names only. */
+	var FULL_LISTENING = 'silexgis-lochviewer-full:listening';
+	var FULL_MODEL = 'silexgis-lochviewer-full:model';
 
 	/** A CaveView view or colouring as its name, whether a page wrote the name or the number. */
 	function caveViewName(value, numbers) {
@@ -2747,6 +2751,14 @@
 				options.compactControls = controls;
 			}
 			if (typeof lv.pixelRatioCap === 'number') options.pixelRatioCap = lv.pixelRatioCap;
+			// "Open the full viewer": the library's whole interface in a window of its own, on the
+			// site's page for it, handed this model and where the reader was. A page turns it off
+			// with `lochviewer.fullInterface: false`.
+			var fullPage = lv.fullInterface !== false && typeof site.lochviewerFull === 'string' ? site.lochviewerFull : '';
+			if (fullPage) {
+				options.fullInterface = 'host';
+				if (options.compactControls && options.compactControls.indexOf('fullInterface') < 0) options.compactControls.push('fullInterface');
+			}
 
 			var box = el('div', 'cave_embed_lochviewer', null);
 			host.insertBefore(box, host.firstChild);
@@ -2775,14 +2787,11 @@
 				say(standing);
 			}
 
-			// The pose the reader or the page last brought the camera to: a named view, a place
-			// flown to, the reader's own move. The library reports each of these when the camera
-			// comes to rest, and reframes the whole model by itself when its box changes size;
-			// resize() puts this pose back over that.
-			var pose = null;
-			c.on('view', function (e) { if (e && e.pose) pose = e.pose; });
+			// The survey as it was handed to the viewer, for the full viewer's window: the viewer
+			// keeps its own copy and gives none back.
+			var model = null;
+
 			c.on('loaded', function () {
-				pose = null;
 				modelIn();
 				c.whenDrawn().then(modelDrawn, function () { /* replaced, closed, or failed: said elsewhere */ });
 			});
@@ -2790,6 +2799,41 @@
 			c.on('fullscreen', function (e) {
 				if (e && e.requested) api.fullscreen(fsMode ? null : 'model');
 			});
+			c.on('fullInterface', function (state) {
+				openFullViewer(state);
+			});
+
+			/**
+			 * The full viewer's window. Opened at once, inside the reader's press — the one moment a
+			 * browser opens a window without blocking it. The window says when it is listening and
+			 * is then sent the survey, the state the press reported, the language and the colours;
+			 * both ends take a message only from the other window, on this page's origin.
+			 */
+			function openFullViewer(state) {
+				if (!fullPage || !model) return;
+				var page, library;
+				try {
+					page = new window.URL(fullPage, window.location.href);
+					library = new window.URL(site.lochviewer, window.location.href);
+				} catch (e) { return; }
+				if (page.origin !== window.location.origin || library.origin !== window.location.origin) return;
+				var win = window.open(page.href, '', 'popup,width=1280,height=860');
+				if (!win) {
+					console.warn('SilexCaveEmbed: the browser did not open the full viewer\'s window');
+					return;
+				}
+				var sent = model;
+				function handOver(ev) {
+					if (ev.source !== win || ev.origin !== window.location.origin || !ev.data || ev.data.type !== FULL_LISTENING) return;
+					window.removeEventListener('message', handOver);
+					win.postMessage({
+						type: FULL_MODEL, library: library.href, name: sent.name, bytes: sent.bytes.slice(0),
+						state: state || {}, language: options.language, theme: options.theme,
+						title: document.title
+					}, window.location.origin);
+				}
+				window.addEventListener('message', handOver);
+			}
 
 			var named = caveViewName(cfg.view, CAVEVIEW_VIEW_NUMBERS);   // the view last asked for, for a tour to give back
 
@@ -2837,8 +2881,9 @@
 						return r.arrayBuffer();
 					}).then(function (bytes) {
 						if (gone) return null;
+						model = { name: name.split('/').pop(), bytes: bytes.slice(0) };
 						// The extension picks the reader. Its answer is the `loaded` or `error` event.
-						return c.open({ name: name.split('/').pop(), bytes: bytes }).catch(function () {});
+						return c.open({ name: model.name, bytes: bytes }).catch(function () {});
 					}, function (err) {
 						console.warn('SilexCaveEmbed: the survey at ' + address + ' could not be fetched:', err);
 						failed('unreadable');
@@ -2955,9 +3000,9 @@
 					setOptions(back);
 					if (can('mark')) c.clearMark();
 				},
+				// The library keeps the reader's view across a change of size by itself.
 				resize: function () {
 					c.resize();
-					if (pose && can('camera')) c.setCamera(pose);
 				},
 				destroy: function () {
 					c.destroy();

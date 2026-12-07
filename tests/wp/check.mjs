@@ -375,6 +375,51 @@ try {
 		started && caption === 'From above' && over && stationsBefore === 'false' && stationsInStep === 'true' && stationsAfter === 'false', JSON.stringify(toured));
 	check('LochViewer page: no uncaught error', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
 
+	// ---- "Open the full viewer": the library's whole interface in a window of its own --------
+	const FULL = 'Open the full viewer';
+	r = await visit(setup.loch);
+	await lochDrawn();
+	await page.evaluate(() => window.SilexCaveEmbed.get('cave_model').focus('p8.christmas_aven.2'));
+	await sleep(5000);
+	const compactButtons = (await lochLayout()).buttons.length;
+	const fullButton = page.getByRole('button', { name: FULL });
+	check('LochViewer page: the strip offers the full viewer', (await fullButton.count()) === 1);
+	const popupErrors = [];
+	let popup = null;
+	try {
+		[popup] = await Promise.all([page.waitForEvent('popup', { timeout: 30_000 }), fullButton.click()]);
+	} catch { /* none opened */ }
+	let full = null;
+	if (popup) {
+		popup.on('pageerror', (e) => popupErrors.push(e.message));
+		await popup.waitForFunction(() => document.body.getAttribute('data-resumed'), null, { timeout: 120_000 }).catch(() => {});
+		await sleep(2000);
+		full = await popup.evaluate(() => {
+			const root = document.getElementById('viewer').shadowRoot;
+			return {
+				resumed: document.body.getAttribute('data-resumed'), title: document.title,
+				canvas: Boolean(root && root.querySelector('canvas')),
+				buttons: root ? [...root.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 0).length : 0,
+			};
+		});
+		full.url = popup.url();
+	}
+	check('full viewer: a press opens a window on the plugin\'s own page for it, and the model is drawn there',
+		popup && full.url.startsWith(BASE + '/wp-content/plugins/silexgis-caveview-3d/assets/lochviewer-full.html') && full.resumed === 'true' && full.canvas,
+		JSON.stringify(full));
+	check('full viewer: with the whole interface, not the strip', full && full.buttons > compactButtons, JSON.stringify({ compact: compactButtons, full: full && full.buttons }));
+	check('full viewer: named after the survey', full && /\.3d\b/.test(full.title), JSON.stringify(full && full.title));
+	if (popup && SHOTS) await popup.screenshot({ path: join(SHOTS, 'loch-full-window.png') });
+	const sweptFull = popup ? await popup.evaluate((base) => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /^https?:/.test(n) && !n.startsWith(base)), BASE) : [];
+	check('full viewer: nothing asked of another origin by either window', offOrigin.length === 0 && sweptFull.length === 0, `${offOrigin.length} stopped, ${sweptFull.length} in the window's record`);
+	check('full viewer: no uncaught error in either window', pageErrors.length === 0 && popupErrors.length === 0, pageErrors.concat(popupErrors).slice(0, 3).join(' | '));
+	if (popup) await popup.close();
+	// Opened by hand, with no model's page behind it, the window says where it opens from.
+	const lone = await context.newPage();
+	await lone.goto(BASE + '/wp-content/plugins/silexgis-caveview-3d/assets/lochviewer-full.html');
+	check('full viewer: opened by itself, it says it opens from a model\'s page', /model/.test(await lone.textContent('#viewer')));
+	await lone.close();
+
 	// ---- a station pressed ------------------------------------------------------------------------
 	// The page draws its stations in a colour nothing else on the model has (its own LochViewer
 	// settings), so one can be found in the picture and pressed: first one beside the place just
@@ -417,6 +462,7 @@ try {
 		squares.sort((a, b) => a.r - b.r);
 		return { spots: squares.slice(0, 4).map((s) => ({ x: s.x, y: s.y })), count: found.length };
 	}, pictured);
+	check('press page: a page that turns the full viewer off has no button for it', (await page.getByRole('button', { name: FULL }).count()) === 0);
 	check('press page: the stations are drawn in the page\'s colour', spot.count > 20 && spot.spots.length > 0, JSON.stringify(spot));
 	// A square seen in the picture may lie under a leg, or under another square: the nearest few are
 	// pressed in turn until one is taken for a station.

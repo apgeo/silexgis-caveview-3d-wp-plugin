@@ -96,9 +96,10 @@ $out['lochRuled']  = silex_test_page( 'loch-overruled', '[silexgis_cave id="cave
 // Named by nothing: the site's default, which the check switches.
 $out['lochSite']   = silex_test_page( 'loch-site-default', '[silexgis_cave id="cave_model" places_id="cave_places"]', wp_json_encode( $plain ) );
 // Stations drawn, in a colour nothing else on the model has, so the check can find one to press;
-// also LochViewer's own settings passed through the configuration.
+// also LochViewer's own settings passed through the configuration, the full viewer turned off.
 $out['lochPress'] = silex_test_page( 'loch-press', '[silexgis_cave id="cave_model" places_id="cave_places" viewer="lochviewer"]', wp_json_encode( array_merge( $plain, array(
 	'lochviewer' => array(
+		'fullInterface' => false,
 		'theme' => array( 'base' => 'dark', 'colors' => array( 'stations' => '#ff00ff', 'legs' => '#3060ff' ) ),
 		'view'  => array( 'stations' => true, 'shading' => 'single', 'stationLabels' => false ),
 	),

@@ -244,6 +244,8 @@ $GLOBALS['silex_options'] = array();
 $got = site_told();
 check( 'pages are told the plugin\'s own LochViewer module, as a path on this host',
 	is_object( $got ) && '/wp-content/plugins/silexgis-caveview-3d/vendor/dankez-caveview/' . SILEX_CE_LOCHVIEWER_BUILD . '/lochviewer.js' === $got->lochviewer, var_export( is_object( $got ) ? $got->lochviewer : null, true ) );
+check( 'pages are told the full viewer\'s window page, beside the component, versioned',
+	is_object( $got ) && '/wp-content/plugins/silexgis-caveview-3d/assets/lochviewer-full.html?ver=' . SILEX_CE_VERSION === $got->lochviewerFull, var_export( is_object( $got ) ? $got->lochviewerFull : null, true ) );
 check( 'a reader WordPress says may not edit the page is told so', is_object( $got ) && false === $got->canEdit, var_export( is_object( $got ) ? $got->canEdit : null, true ) );
 $GLOBALS['silex_can_edit'] = true;
 $got = site_told();

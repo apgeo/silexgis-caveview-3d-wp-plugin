@@ -79,10 +79,24 @@ What only LochViewer reads, under `lochviewer`:
 | `theme` | LochViewer's own: `'dark'`, `'light'`, or `{ base, colors: { background, legs, splays, stations, stationLabels, scraps, box } }`, each colour `#rgb`, `#rrggbb`, a numeric `rgb()`/`hsl()` or a colour name. Over the one taken from `theme` |
 | `view` | the layers and colouring it opens with, by its own names (`{ stations: true }`, `{ shading: 'height' }`); over the component's. The stations' squares are off unless this turns them on: drawn over a whole cave they cover the legs and the colours |
 | `pixelRatioCap` | the drawing's pixel ratio at most, 0.5 to 4 (1.5 by default) |
+| `fullInterface` | `false` takes "Open the full viewer" off the strip (it is there by default) |
 
 The viewer's strip has a fullscreen control: it gives the block the screen, as the trips'
 own buttons do (`api.fullscreen('model')`), with the same cover over the window where the
 browser refuses an element the screen.
+
+**"Open the full viewer"**, last on the strip, opens LochViewer's whole interface — its panels,
+toolbars, station card and measuring tools — in a window of its own, at the view the reader had,
+with the place they flew to marked and the layers they had on. The window is a page the site
+names, `SilexCaveEmbedSite.lochviewerFull` (the plugin prints its own
+`assets/lochviewer-full.html`; the standalone kit's `lochviewer.html` names
+`lochviewer-full.html`); with none named there is no button. The component opens the window
+inside the reader's press, the only moment a browser opens one unasked, and hands it the survey
+it fetched, the state the press reported, the language and the colours by `postMessage`: each end
+takes a message only from the other window and only on the page's origin, and the window imports
+the library only from that origin. The station card there shows the survey file's own
+coordinates, and the measuring tools read positions out — on every page that offers the button,
+public ones included.
 
 What it says when it cannot draw is the page's (`labels.unreadable`, `labels.noDrawing`); the
 viewer shows nothing of its own. `api.viewerKind` is `'caveview'` or `'lochviewer'` once a
@@ -90,10 +104,8 @@ model has a viewer, `api.drawn` is true once its first frame is drawn (LochViewe
 for CaveView it is a frame after the model landed), and `api.viewer` / `api.ui` are CaveView's
 objects (null for LochViewer).
 
-LochViewer reframes the whole model by itself when its box changes size; until it stops doing
-that in a host, the component puts back the view the reader or the page last brought the camera
-to (a named view, a place flown to, the reader's own move) after every change of size — a
-switch, the whole screen and back. A place asked for while the survey was still coming waits for
+LochViewer keeps the reader's view when its box changes size (a switch, the whole screen and
+back) or its projection changes. A place asked for while the survey was still coming waits for
 the view the page opens in, and is flown to from it.
 
 A page that says nothing about `stationComments` gets the surveyors' comments written on the

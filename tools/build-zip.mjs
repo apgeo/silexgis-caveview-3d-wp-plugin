@@ -117,6 +117,7 @@ const kit = join(dist, 'standalone');
 cpSync(join(root, 'standalone'), kit, { recursive: true });
 cpSync(join(plugin, 'assets', 'js'), join(kit, 'js'), { recursive: true });
 cpSync(join(plugin, 'assets', 'css'), join(kit, 'css'), { recursive: true });
+cpSync(join(plugin, 'assets', 'lochviewer-full.html'), join(kit, 'lochviewer-full.html'));
 cpSync(join(plugin, 'vendor', 'caveview', build), join(kit, 'caveview'), { recursive: true });
 cpSync(join(plugin, 'vendor', 'dankez-caveview', loch), join(kit, 'lochviewer'), { recursive: true });
 for (const notice of ['LICENSE', 'NOTICE.md']) cpSync(join(root, notice), join(kit, notice));

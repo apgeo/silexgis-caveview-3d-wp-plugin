@@ -113,6 +113,15 @@ function silex_ce_lochviewer_module() {
 	return file_exists( SILEX_CE_DIR . '/' . $relative ) ? silex_ce_plugin_path( $relative ) : '';
 }
 
+/**
+ * The page LochViewer's "Open the full viewer" opens in a window of its own, as a path on this
+ * host, or '' where the library is not here to draw it. The model's page hands the window the
+ * survey and where the reader was; the window loads nothing but the library.
+ */
+function silex_ce_lochviewer_full_page() {
+	return '' === silex_ce_lochviewer_module() ? '' : silex_ce_plugin_path( 'assets/lochviewer-full.html' ) . '?ver=' . SILEX_CE_VERSION;
+}
+
 /** The viewer a page is drawn with when neither it nor its shortcode names one: a key of SILEX_CE_VIEWERS. */
 function silex_ce_viewer_setting() {
 	$value = (string) get_option( SILEX_CE_OPTION_VIEWER, SILEX_CE_DEFAULT_VIEWER );
@@ -207,6 +216,8 @@ function silex_ce_site_settings_script( $post = null ) {
 		// which the component imports only for a page drawn with it.
 		'viewer'      => silex_ce_viewer_setting(),
 		'lochviewer'  => silex_ce_lochviewer_module(),
+		// The window LochViewer's whole interface opens in, from a button on its strip.
+		'lochviewerFull' => silex_ce_lochviewer_full_page(),
 		// Whether the person reading may edit this page: a page asked to be drawn with LochViewer
 		// and drawn with CaveView instead says why on the page to them, and to nobody else.
 		'canEdit'     => $post instanceof WP_Post && current_user_can( 'edit_post', $post->ID ),

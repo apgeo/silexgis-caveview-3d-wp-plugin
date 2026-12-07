@@ -21,6 +21,7 @@ page of your own, copy these next to it (the paths are the ones `index.html` use
 |---|---|---|
 | `caveview/` | `plugin/silexgis-caveview-3d/vendor/caveview/<version>/` (a build of the SilexGIS fork of CaveView.js, 2.9.0-slx.18 or later) | the 3D viewer: `js/CaveView2.min.js`, `css/`, `images/`, `lib/`, `js/workers/` |
 | `lochviewer/` | `plugin/silexgis-caveview-3d/vendor/dankez-caveview/<release>/`, whole | the second viewer, for a page that chooses it: the page says where it is with `window.SilexCaveEmbedSite = { lochviewer: 'lochviewer/lochviewer.js' }` before the component, as `lochviewer.html` does. Served with `.js` as JavaScript, `.woff2` as `font/woff2` and `.png` as `image/png` |
+| `lochviewer-full.html` | `plugin/silexgis-caveview-3d/assets/lochviewer-full.html` | the window LochViewer's "Open the full viewer" opens; `lochviewer.html` names it with `lochviewerFull: 'lochviewer-full.html'`. It loads `js/lochviewer-full.js` and is handed everything else by the page that opened it |
 | `js/cave-embed.js` | `plugin/silexgis-caveview-3d/assets/js/` | the component |
 | `js/text-autolink.js` | same | optional: turns place names written in the text into links |
 | `js/lightbox.js` | same | optional: opens photographs over the page |
