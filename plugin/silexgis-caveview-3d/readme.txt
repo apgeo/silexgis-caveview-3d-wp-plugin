@@ -4,7 +4,7 @@ Tags: cave, 3d, survey, caveview, speleology
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,15 @@ Nothing. The share links, the alias table, the settings and each page's configur
 site's own; a reinstall finds them where they were.
 
 == Changelog ==
+
+= 0.3.1 =
+* LochViewer 2.5.28-slx.13, on upstream LochViewer 2.5.28: a surveyed model's walls are built
+  without holding the page up, the library is a fifth smaller, the shaded terrain is drawn by slope and
+  contour lines start switched off. "About this viewer" on its strip says which build it is; its help
+  guide and compass can be used from the keyboard; the full viewer offers the six colourings and a
+  background colour.
+* The library's wall texture is now a `.webp` file: a server other than Apache or LiteSpeed must
+  serve that type as `image/webp`.
 
 = 0.3.0 =
 * LochViewer 2.5.15-slx.8. Its strip has "Open the full viewer": the library's whole interface —
