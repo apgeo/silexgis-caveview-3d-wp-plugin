@@ -343,7 +343,7 @@ try {
 		served[ext] = (res.headers()['content-type'] || '').split(';')[0];
 	}
 	check('LochViewer page: the library\'s files are served with the types it needs', /^(text|application)\/javascript$/.test(served.js || '')
-		&& served.woff2 === 'font/woff2' && served.png === 'image/png', JSON.stringify(served));
+		&& served.woff2 === 'font/woff2' && served.webp === 'image/webp', JSON.stringify(served));
 	await sleep(3000);
 	await shot('loch-model');
 	const plain = await lochLayout();

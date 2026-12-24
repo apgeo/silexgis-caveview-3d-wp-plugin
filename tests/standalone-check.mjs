@@ -25,7 +25,7 @@ if (!existsSync(join(kit, 'lochviewer.html'))) {
 	process.exit(1);
 }
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 const server = createServer((req, res) => {
 	const path = normalize(join(kit, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
 	if (!path.startsWith(kit + sep) || !existsSync(path) || !statSync(path).isFile()) {

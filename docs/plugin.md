@@ -72,7 +72,7 @@ not: a page that asks for LochViewer and needs what it does not draw yet is draw
 
 The library loads its workers, fonts and texture from beside its module, and a browser refuses a
 module or a worker served as anything but JavaScript. `vendor/dankez-caveview/.htaccess` sets the
-three types it needs (`.js`, `.woff2`, `.png`) for Apache and LiteSpeed; another server needs the
+three types it needs (`.js`, `.woff2`, `.webp`) for Apache and LiteSpeed; another server needs the
 same in its own configuration.
 
 ## Configuring a page
